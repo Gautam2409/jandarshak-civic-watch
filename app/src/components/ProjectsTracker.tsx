@@ -148,6 +148,8 @@ export const ProjectsTracker: React.FC = () => {
   const mapInstanceRef = useRef<L.Map | null>(null);
   const tileLayerRef = useRef<L.TileLayer | null>(null);
   const markersLayerRef = useRef<L.LayerGroup | null>(null);
+  const markersByIdRef = useRef<Map<string, L.CircleMarker>>(new Map());
+  const isRebuildingMarkersRef = useRef(false);
 
   const filtered = useMemo(() => {
     return PROJECTS.filter((p) => {
@@ -233,13 +235,16 @@ export const ProjectsTracker: React.FC = () => {
     }).addTo(map);
   }, [mapStyle]);
 
-  // Update markers & bounds whenever filtered list or lang changes
+  // Rebuild markers ONLY when the filtered project list, language, or view changes (never on pin click!)
   useEffect(() => {
     const map = mapInstanceRef.current;
     const layer = markersLayerRef.current;
     if (!map || !layer) return;
 
+    isRebuildingMarkersRef.current = true;
     layer.clearLayers();
+    markersByIdRef.current.clear();
+
     const coords: [number, number][] = [];
 
     filtered.forEach((proj, idx) => {
@@ -252,13 +257,12 @@ export const ProjectsTracker: React.FC = () => {
       ];
       coords.push(pinCoords);
       const color = STATUS_STYLE[proj.status].dot;
-      const isFocused = proj.id === focusedProjectId;
 
       const marker = L.circleMarker(pinCoords, {
-        radius: isFocused ? 9 : 6.5,
+        radius: 7,
         fillColor: color,
         color: '#FFFFFF',
-        weight: isFocused ? 2.5 : 2,
+        weight: 2,
         opacity: 1,
         fillOpacity: 0.95,
       });
@@ -284,24 +288,20 @@ export const ProjectsTracker: React.FC = () => {
         </div>
       `);
 
-      marker.on('click', () => setFocusedProjectId(proj.id));
-      marker.on('popupclose', () => {
-        setFocusedProjectId((curr) => (curr === proj.id ? null : curr));
+      marker.on('click', () => {
+        setFocusedProjectId(proj.id);
       });
-      marker.addTo(layer);
+      marker.on('popupclose', () => {
+        if (!isRebuildingMarkersRef.current) {
+          setFocusedProjectId((curr) => (curr === proj.id ? null : curr));
+        }
+      });
 
-      if (isFocused) {
-        marker.openPopup();
-      }
+      marker.addTo(layer);
+      markersByIdRef.current.set(proj.id, marker);
     });
 
-    if (focusedProjectId) {
-      const target = filtered.find((p) => p.id === focusedProjectId);
-      if (target) {
-        map.flyTo(target.coordinates, 12, { duration: 0.7 });
-        return;
-      }
-    }
+    isRebuildingMarkersRef.current = false;
 
     if (coords.length > 0) {
       map.fitBounds(L.latLngBounds(coords), { padding: [36, 36], maxZoom: 12 });
@@ -309,7 +309,31 @@ export const ProjectsTracker: React.FC = () => {
       const dist = DISTRICTS[districtFilter];
       map.flyTo(dist.center, dist.defaultZoom, { duration: 0.7 });
     }
-  }, [filtered, lang, districtFilter, focusedProjectId]);
+  }, [filtered, lang, districtFilter, projectsSubView]);
+
+  // Style & focus the selected marker cleanly WITHOUT destroying layers
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map) return;
+
+    markersByIdRef.current.forEach((marker, id) => {
+      const isFocused = id === focusedProjectId;
+      marker.setRadius(isFocused ? 10 : 7);
+      marker.setStyle({ weight: isFocused ? 3 : 2 });
+    });
+
+    if (focusedProjectId) {
+      const marker = markersByIdRef.current.get(focusedProjectId);
+      if (marker) {
+        map.panTo(marker.getLatLng(), { animate: true, duration: 0.45 });
+        if (!marker.isPopupOpen()) {
+          marker.openPopup();
+        }
+      }
+    } else {
+      map.closePopup();
+    }
+  }, [focusedProjectId]);
 
   const handleLocateOnMap = (proj: CivicProject) => {
     setFocusedProjectId(proj.id);
