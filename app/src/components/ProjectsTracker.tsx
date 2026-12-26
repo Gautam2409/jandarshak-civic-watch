@@ -271,7 +271,8 @@ export const ProjectsTracker: React.FC = () => {
       const statusLabel = t(UI.projects.statusLabels[proj.status], lang);
       const tierLabel = t(FUNDING_TIER_META[proj.fundingTier], lang);
 
-      marker.bindPopup(`
+      marker.bindPopup(
+        `
         <div style="padding:12px 14px; font-family: 'Plus Jakarta Sans','Noto Sans Devanagari',sans-serif;">
           <div style="font-size:11px;font-weight:700;color:${color};text-transform:uppercase;letter-spacing:0.04em;">
             ${tierLabel} · ${proj.agency} · ${statusLabel}
@@ -286,7 +287,9 @@ export const ProjectsTracker: React.FC = () => {
             ${t(proj.whatChangesForYou, lang)}
           </div>
         </div>
-      `);
+      `,
+        { maxWidth: 260, autoPanPadding: [24, 24] }
+      );
 
       marker.on('click', () => {
         setFocusedProjectId(proj.id);
@@ -587,7 +590,7 @@ export const ProjectsTracker: React.FC = () => {
             </button>
           </div>
         </div>
-        <div ref={mapContainerRef} className="w-full h-[340px] sm:h-[400px]" />
+        <div ref={mapContainerRef} className="w-full h-[270px] sm:h-[380px]" />
       </div>
 
       {/* Filters */}
@@ -622,8 +625,8 @@ export const ProjectsTracker: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* Central / State / Joint Filter */}
-            <div className="flex items-center gap-1 bg-[#FAF7F2] p-1 rounded-xl border border-[#D8CFC2]">
+            {/* Central / State / Joint Filter — scrollable rail on narrow phones */}
+            <div className="flex items-center gap-1 bg-[#FAF7F2] p-1 rounded-xl border border-[#D8CFC2] overflow-x-auto no-scrollbar max-w-full">
               {(['all', 'central', 'state', 'joint'] as const).map((tier) => (
                 <button
                   key={tier}
@@ -631,7 +634,7 @@ export const ProjectsTracker: React.FC = () => {
                     setFocusedProjectId(null);
                     setFundingFilter(tier);
                   }}
-                  className={`py-1 px-2.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                  className={`py-1.5 sm:py-1 px-2.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer shrink-0 ${
                     fundingFilter === tier
                       ? 'bg-[#214A70] text-white'
                       : 'text-[#525E6B] hover:text-[#18212D]'

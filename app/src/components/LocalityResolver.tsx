@@ -203,16 +203,16 @@ export const LocalityResolver: React.FC = () => {
           )}
         </div>
 
-        {/* Quick pick chips */}
-        <div className="mt-3.5 flex flex-wrap items-center gap-2">
-          <span className="text-xs font-medium text-[#525E6B]">{t(UI.resolver.quickPicks, lang)}</span>
+        {/* Quick pick chips — single horizontal swipe rail on mobile, clean wrap on desktop */}
+        <div className="mt-3.5 flex items-center gap-2 overflow-x-auto no-scrollbar sm:flex-wrap pb-0.5">
+          <span className="text-xs font-medium text-[#525E6B] shrink-0">{t(UI.resolver.quickPicks, lang)}</span>
           {quickPicks.map((loc) => {
             const active = selectedLocality?.id === loc.id;
             return (
               <button
                 key={loc.id}
                 onClick={() => handleSelect(loc)}
-                className={`px-3 py-1 rounded-full text-xs font-medium border transition-all cursor-pointer focus:outline-none ${
+                className={`px-3 py-1.5 sm:py-1 rounded-full text-xs font-medium border transition-all cursor-pointer focus:outline-none shrink-0 ${
                   active
                     ? 'bg-[#0F172A] text-white border-[#0F172A] font-bold'
                     : 'bg-[#FAF7F2] text-[#18212D] border-[#D8CFC2] hover:border-[#B54724] hover:text-[#B54724]'

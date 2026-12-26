@@ -23,17 +23,17 @@ const MainShell: React.FC = () => {
       <main className="flex-1">
         {activeTab === 'home' && (
           <div>
-            {/* High-contrast Deep Indigo Civic Hero */}
+            {/* High-contrast Deep Indigo Civic Hero — compact on mobile so search sits above the fold */}
             <div className="hero-mesh text-white border-b border-[#1E293B]">
-              <div className="max-w-6xl mx-auto px-4 pt-8 pb-16 sm:pt-11 sm:pb-20">
+              <div className="max-w-6xl mx-auto px-4 pt-6 pb-14 sm:pt-11 sm:pb-20">
                 <div className="max-w-3xl">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-[#FDBA74] text-xs font-bold tracking-wide">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-[#FDBA74] text-[11px] sm:text-xs font-bold tracking-wide">
                     {t(UI.hero.eyebrow, lang)}
                   </span>
-                  <h1 className="font-editorial text-3xl sm:text-5xl font-bold text-white tracking-tight leading-[1.14] mt-3.5">
+                  <h1 className="font-editorial text-2xl sm:text-5xl font-bold text-white tracking-tight leading-[1.16] mt-3">
                     {t(UI.hero.headline, lang)}
                   </h1>
-                  <p className="text-sm sm:text-base text-[#CBD5E1] mt-3.5 leading-relaxed">
+                  <p className="text-xs sm:text-base text-[#CBD5E1] mt-2.5 sm:mt-3.5 leading-relaxed">
                     {t(UI.hero.subtext, lang)}
                   </p>
                 </div>
@@ -41,7 +41,7 @@ const MainShell: React.FC = () => {
             </div>
 
             {/* Overlapping Crisp White Locality Search + Doors + Official Grievance Router */}
-            <div className="max-w-6xl mx-auto px-4 -mt-9 sm:-mt-11 pb-12 space-y-10">
+            <div className="max-w-6xl mx-auto px-3 sm:px-4 -mt-8 sm:-mt-11 pb-12 space-y-8 sm:space-y-10">
               <LocalityResolver />
               <HomeDoors />
               <GrievanceRouter />
@@ -86,8 +86,8 @@ const MainShell: React.FC = () => {
         )}
       </main>
 
-      {/* Editorial Footer */}
-      <footer className="bg-[#0F172A] text-[#CBD5E1] mt-12">
+      {/* Editorial Footer (extra bottom padding on mobile for fixed bottom navigation bar) */}
+      <footer className="bg-[#0F172A] text-[#CBD5E1] mt-12 pb-20 md:pb-0">
         <div className="max-w-6xl mx-auto px-4 py-8 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-white/10">
             <div>
