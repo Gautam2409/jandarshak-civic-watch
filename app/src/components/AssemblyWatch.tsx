@@ -16,7 +16,6 @@ import {
   ScrollText,
   Search,
   Share2,
-  Sparkles,
   Table2,
   UserRound,
 } from 'lucide-react';
@@ -84,10 +83,24 @@ export const AssemblyWatch: React.FC = () => {
   } = useCivic();
 
   const [topicFilter, setTopicFilter] = useState('all');
-  const [sortBy, setSortBy] = useState<'date_desc' | 'relevance_desc'>('date_desc');
+  const [mlaFilter, setMlaFilter] = useState('all');
+  const [sortBy, setSortBy] = useState<'date_desc' | 'date_asc'>('date_desc');
   const [searchText, setSearchText] = useState('');
   const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
   const [expandedFacts, setExpandedFacts] = useState<Record<string, boolean>>({});
+
+  const mlaOptions = useMemo(() => {
+    const map = new Map<string, { en: string; hi: string }>();
+    ASSEMBLY_ITEMS.forEach((item) => {
+      if (item.mlaId) {
+        map.set(item.mlaId, {
+          en: item.askedBy.en.split('&')[0].trim(),
+          hi: item.askedBy.hi.split('व')[0].trim(),
+        });
+      }
+    });
+    return Array.from(map.entries()).map(([id, name]) => ({ id, name }));
+  }, []);
 
   // Geo-filtered base pool
   const geoPool = useMemo(() => {
@@ -124,6 +137,7 @@ export const AssemblyWatch: React.FC = () => {
     return geoPool
       .filter((item) => {
         if (topicFilter !== 'all' && item.topic !== topicFilter) return false;
+        if (mlaFilter !== 'all' && item.mlaId !== mlaFilter) return false;
         if (q) {
           const blob = [
             item.title.en,
@@ -146,11 +160,11 @@ export const AssemblyWatch: React.FC = () => {
       })
       .sort((a, b) => {
         if (sortBy === 'date_desc') {
-          return b.date.localeCompare(a.date) || b.relevanceScore - a.relevanceScore;
+          return b.date.localeCompare(a.date);
         }
-        return b.relevanceScore - a.relevanceScore || b.date.localeCompare(a.date);
+        return a.date.localeCompare(b.date);
       });
-  }, [geoPool, topicFilter, searchText, sortBy]);
+  }, [geoPool, topicFilter, mlaFilter, searchText, sortBy]);
 
   const toggleFacts = (id: string) => {
     setExpandedFacts((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -351,7 +365,7 @@ export const AssemblyWatch: React.FC = () => {
       {/* Filter & Sort Bar */}
       <div className="bg-white rounded-2xl border border-[#D8CFC2] p-4 shadow-xs">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
-          <div className="md:col-span-5 relative">
+          <div className="md:col-span-4 relative">
             <Search className="w-4 h-4 text-[#525E6B] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
@@ -359,14 +373,14 @@ export const AssemblyWatch: React.FC = () => {
               onChange={(e) => setSearchText(e.target.value)}
               placeholder={
                 lang === 'hi'
-                  ? 'धारूहेड़ा, PRN, एसएमएस अस्पताल, कोसली, लाडो लक्ष्मी खोजें...'
-                  : 'Search Dharuhera, PRN water, SMS Hospital, Kosli, Lado Lakshmi...'
+                  ? 'धारूहेड़ा, PRN, एसएमएस अस्पताल, कोसली खोजें...'
+                  : 'Search Dharuhera, PRN water, SMS, Kosli...'
               }
               className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#FAF7F2] border border-[#D8CFC2] text-sm focus:outline-none focus:border-[#B54724]"
             />
           </div>
 
-          <div className="md:col-span-4 flex items-center gap-1 bg-[#FAF7F2] p-1 rounded-xl border border-[#D8CFC2]">
+          <div className="md:col-span-3 flex items-center gap-1 bg-[#FAF7F2] p-1 rounded-xl border border-[#D8CFC2]">
             {(['all', 'rewari', 'jaipur'] as const).map((d) => (
               <button
                 key={d}
@@ -379,37 +393,51 @@ export const AssemblyWatch: React.FC = () => {
               >
                 {d === 'all'
                   ? lang === 'hi'
-                    ? 'दोनों राज्य'
-                    : 'Both Assemblies'
+                    ? 'दोनों'
+                    : 'Both'
                   : d === 'rewari'
                   ? lang === 'hi'
-                    ? 'हरियाणा (रेवाड़ी)'
-                    : 'Haryana (Rewari)'
+                    ? 'हरियाणा'
+                    : 'Haryana'
                   : lang === 'hi'
-                  ? 'राजस्थान (जयपुर)'
-                  : 'Rajasthan (Jaipur)'}
+                  ? 'राजस्थान'
+                  : 'Rajasthan'}
               </button>
             ))}
           </div>
 
-          <div className="md:col-span-3 flex items-center gap-1 bg-[#FAF7F2] p-1 rounded-xl border border-[#D8CFC2]">
-            <button
-              onClick={() => setSortBy('date_desc')}
-              className={`flex-1 inline-flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
-                sortBy === 'date_desc' ? 'bg-[#B54724] text-white' : 'text-[#525E6B]'
-              }`}
+          {/* MLA Name Dropdown */}
+          <div className="md:col-span-3">
+            <select
+              value={mlaFilter}
+              onChange={(e) => setMlaFilter(e.target.value)}
+              aria-label="Filter by MLA"
+              className="w-full py-2 px-2.5 rounded-xl bg-[#FAF7F2] border border-[#D8CFC2] text-xs font-semibold text-[#18212D] focus:outline-none focus:border-[#B54724]"
             >
-              <Calendar className="w-3.5 h-3.5" />
-              <span>{lang === 'hi' ? 'नवीनतम तारीख' : 'Newest Date'}</span>
-            </button>
+              <option value="all">{lang === 'hi' ? 'सभी विधायक (MLAs)' : 'All MLAs'}</option>
+              {mlaOptions.map((mla) => (
+                <option key={mla.id} value={mla.id}>
+                  {t(mla.name, lang)}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="md:col-span-2 flex items-center gap-1 bg-[#FAF7F2] p-1 rounded-xl border border-[#D8CFC2]">
             <button
-              onClick={() => setSortBy('relevance_desc')}
-              className={`flex-1 inline-flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
-                sortBy === 'relevance_desc' ? 'bg-[#B54724] text-white' : 'text-[#525E6B]'
-              }`}
+              onClick={() => setSortBy(sortBy === 'date_desc' ? 'date_asc' : 'date_desc')}
+              className="w-full inline-flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg text-xs font-semibold cursor-pointer bg-[#B54724] text-white"
             >
               <ArrowUpDown className="w-3.5 h-3.5" />
-              <span>{lang === 'hi' ? 'प्रासंगिकता' : 'Relevance'}</span>
+              <span>
+                {sortBy === 'date_desc'
+                  ? lang === 'hi'
+                    ? 'नवीनतम'
+                    : 'Newest'
+                  : lang === 'hi'
+                  ? 'पुराने पहले'
+                  : 'Oldest'}
+              </span>
             </button>
           </div>
         </div>
@@ -451,12 +479,6 @@ export const AssemblyWatch: React.FC = () => {
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#E5F3ED] text-[#1E6B52]">
-                      <Sparkles className="w-3 h-3" />
-                      <span>
-                        {t(UI.parliament.relevance, lang)}: {item.relevanceScore}%
-                      </span>
-                    </span>
                     <button
                       onClick={() => handleShareItem(item)}
                       className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#FAF7F2] hover:bg-[#F3EDE3] border border-[#D8CFC2] text-xs font-semibold text-[#18212D] cursor-pointer"
@@ -594,7 +616,6 @@ export const AssemblyWatch: React.FC = () => {
                   <th className="py-3 px-4 font-bold">{lang === 'hi' ? 'विषय' : 'Subject'}</th>
                   <th className="py-3 px-4 font-bold">{lang === 'hi' ? 'उठाया गया' : 'Raised By'}</th>
                   <th className="py-3 px-4 font-bold">{lang === 'hi' ? 'उत्तर दिया' : 'Answered By'}</th>
-                  <th className="py-3 px-4 font-bold">{lang === 'hi' ? 'प्रासंगिकता' : 'Relevance'}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#EAE2D6]">
@@ -617,7 +638,6 @@ export const AssemblyWatch: React.FC = () => {
                       <div className="font-medium text-[#214A70]">{t(item.answeredBy, lang)}</div>
                       <div className="text-[11px] text-[#525E6B]">{t(item.department, lang)}</div>
                     </td>
-                    <td className="py-3 px-4 font-bold text-[#1E6B52]">{item.relevanceScore}%</td>
                   </tr>
                 ))}
               </tbody>

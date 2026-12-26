@@ -182,7 +182,11 @@ export const ProjectsTracker: React.FC = () => {
 
   const stats = useMemo(() => {
     const totalCost = filtered.reduce((sum, p) => sum + (p.revisedCostCr ?? p.sanctionedCostCr), 0);
-    const delayed = filtered.filter((p) => p.status === 'delayed').length;
+    const delayed = filtered.filter(
+      (p) =>
+        p.status === 'delayed' ||
+        (p.status !== 'completed' && p.originalCompletion !== p.expectedCompletion)
+    ).length;
     const paimana = filtered.filter((p) => p.paimanaTracked).length;
     const avgProgress =
       filtered.length > 0

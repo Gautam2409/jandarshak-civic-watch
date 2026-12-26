@@ -170,8 +170,8 @@ export const UI = {
     verified: { en: 'Verified', hi: 'सत्यापित' },
     source: { en: 'Source', hi: 'स्रोत' },
     footerNote: {
-      en: 'JanDarshak is an open-source, non-partisan civic watch template inspired by Pranay Kotasthane’s Parliamentary Watch & Shruti Rajagopalan’s local think-tank vision. Every fact carries a source and verification date.',
-      hi: 'जनदर्शक एक खुला और गैर-राजनीतिक नागरिक मंच है। यहां दी गई हर जानकारी के साथ उसका आधिकारिक स्रोत और सत्यापन की तारीख दी गई है।',
+      en: 'JanDarshak is an independent, non-partisan civic guide summarizing public records from Digital Sansad, State Vidhan Sabha bulletins, MoSPI PAIMANA, and myScheme.gov.in. Always check the linked official government portal for verbatim records and live eligibility.',
+      hi: 'जनदर्शक एक स्वतंत्र और गैर-राजनीतिक नागरिक गाइड है जो डिजिटल संसद, विधानसभा बुलेटिन, PAIMANA और myScheme.gov.in से जानकारी संकलित करता है। मूल रिकॉर्ड और ताज़ा पात्रता के लिए संबंधित आधिकारिक पोर्टल अवश्य जांचें।',
     },
   },
 };

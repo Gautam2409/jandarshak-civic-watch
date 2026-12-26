@@ -32,19 +32,22 @@ export const Header: React.FC = () => {
   return (
     <>
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#DCE3EC] shadow-2xs">
-        {/* Top civic trust strip (compact on desktop, hidden on ultra-small phones to save space) */}
-        <div className="hidden sm:block bg-[#0F172A] text-[#CBD5E1] text-[11px] py-1.5 px-4">
-          <div className="max-w-6xl mx-auto flex items-center justify-between gap-3">
-            <span className="truncate font-medium">{t(UI.brand.edition, lang)}</span>
-            <span className="inline-flex items-center gap-1.5 shrink-0 text-[#94A3B8]">
+        {/* Prominent Last Updated & Provenance Strip (visible on BOTH mobile and desktop) */}
+        <div className="bg-[#0F172A] text-[#E2E8F0] text-[11px] sm:text-xs py-1.5 px-3 sm:px-4">
+          <div className="max-w-6xl mx-auto flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 font-bold text-white shrink-0">
+              <span className="w-2 h-2 rounded-full bg-[#34D399]" />
               <RefreshCw className="w-3 h-3 text-[#6EE7B7]" />
-              {lastRefreshedDate
-                ? lang === 'hi'
-                  ? `संकलित डेटा · अंतिम जांच: ${formatDate(lastRefreshedDate, lang)}`
-                  : `Curated dataset · Audited: ${formatDate(lastRefreshedDate, lang)}`
-                : lang === 'hi'
-                ? 'सरल भाषा · हर तथ्य का सरकारी स्रोत'
-                : 'Plain language · Every fact officially sourced'}
+              <span>
+                {lang === 'hi'
+                  ? `अंतिम अपडेट: ${formatDate(lastRefreshedDate ?? '2026-12-26', lang)}`
+                  : `Last updated: ${formatDate(lastRefreshedDate ?? '2026-12-26', lang)}`}
+              </span>
+            </span>
+            <span className="truncate text-[#94A3B8] text-[10px] sm:text-xs">
+              {lang === 'hi'
+                ? 'आधिकारिक पोर्टल संदर्भ · स्वतंत्र नागरिक गाइड'
+                : 'Official portal references · Independent civic guide'}
             </span>
           </div>
         </div>

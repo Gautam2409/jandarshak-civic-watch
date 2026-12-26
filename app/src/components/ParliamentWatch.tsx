@@ -16,7 +16,6 @@ import {
   ScrollText,
   Search,
   Share2,
-  Sparkles,
   Table2,
   UserRound,
 } from 'lucide-react';
@@ -86,7 +85,7 @@ export const ParliamentWatch: React.FC = () => {
 
   const [topicFilter, setTopicFilter] = useState('all');
   const [mpFilter, setMpFilter] = useState('all');
-  const [sortBy, setSortBy] = useState<'date_desc' | 'relevance_desc'>('date_desc');
+  const [sortBy, setSortBy] = useState<'date_desc' | 'date_asc'>('date_desc');
   const [searchText, setSearchText] = useState('');
   const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
   const [expandedFacts, setExpandedFacts] = useState<Record<string, boolean>>({});
@@ -160,9 +159,9 @@ export const ParliamentWatch: React.FC = () => {
       })
       .sort((a, b) => {
         if (sortBy === 'date_desc') {
-          return b.date.localeCompare(a.date) || b.relevanceScore - a.relevanceScore;
+          return b.date.localeCompare(a.date);
         }
-        return b.relevanceScore - a.relevanceScore || b.date.localeCompare(a.date);
+        return a.date.localeCompare(b.date);
       });
   }, [geoPool, topicFilter, mpFilter, searchText, sortBy]);
 
@@ -338,16 +337,13 @@ export const ParliamentWatch: React.FC = () => {
             </div>
             <div className="bg-white rounded-2xl border border-[#D8CFC2] p-4 shadow-xs">
               <p className="text-[11px] font-bold uppercase tracking-wider text-[#525E6B]">
-                {lang === 'hi' ? 'औसत प्रासंगिकता' : 'Avg. Local Relevance'}
+                {lang === 'hi' ? 'संबंधित मंत्रालय' : 'Ministries Covered'}
               </p>
               <p className="font-editorial text-3xl font-bold text-[#1E6B52] mt-1">
-                {filtered.length > 0
-                  ? Math.round(filtered.reduce((s, i) => s + i.relevanceScore, 0) / filtered.length)
-                  : 0}
-                %
+                {new Set(filtered.map((i) => i.ministry.en)).size}
               </p>
               <p className="text-[11px] text-[#525E6B] mt-0.5">
-                {lang === 'hi' ? 'उच्च-प्राथमिकता फ़िल्टर' : 'Noise-filtered score'}
+                {lang === 'hi' ? 'केंद्रीय मंत्रालय व विभाग' : 'Union Ministries'}
               </p>
             </div>
           </div>
@@ -422,27 +418,25 @@ export const ParliamentWatch: React.FC = () => {
             </select>
           </div>
 
-          {/* Sort Switch: Date First (Default) vs Relevance First */}
+          {/* Sort Switch: Newest vs Oldest */}
           <div className="md:col-span-3 flex items-center gap-1 bg-[#FAF7F2] p-1 rounded-xl border border-[#D8CFC2]">
             <button
               onClick={() => setSortBy('date_desc')}
               className={`flex-1 inline-flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
                 sortBy === 'date_desc' ? 'bg-[#214A70] text-white' : 'text-[#525E6B]'
               }`}
-              title="Sort by newest date first, then relevance"
             >
               <Calendar className="w-3.5 h-3.5" />
-              <span>{lang === 'hi' ? 'नवीनतम तारीख' : 'Newest Date'}</span>
+              <span>{lang === 'hi' ? 'नवीनतम' : 'Newest'}</span>
             </button>
             <button
-              onClick={() => setSortBy('relevance_desc')}
+              onClick={() => setSortBy('date_asc')}
               className={`flex-1 inline-flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
-                sortBy === 'relevance_desc' ? 'bg-[#214A70] text-white' : 'text-[#525E6B]'
+                sortBy === 'date_asc' ? 'bg-[#214A70] text-white' : 'text-[#525E6B]'
               }`}
-              title="Sort by highest local relevance first, then date"
             >
               <ArrowUpDown className="w-3.5 h-3.5" />
-              <span>{lang === 'hi' ? 'प्रासंगिकता' : 'Relevance'}</span>
+              <span>{lang === 'hi' ? 'पुराने पहले' : 'Oldest'}</span>
             </button>
           </div>
         </div>
@@ -485,15 +479,6 @@ export const ParliamentWatch: React.FC = () => {
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <span
-                      className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#E5F3ED] text-[#1E6B52]"
-                      title={t(item.relevanceReason, lang)}
-                    >
-                      <Sparkles className="w-3 h-3" />
-                      <span>
-                        {t(UI.parliament.relevance, lang)}: {item.relevanceScore}%
-                      </span>
-                    </span>
                     <button
                       onClick={() => handleShareItem(item)}
                       className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#FAF7F2] hover:bg-[#F3EDE3] border border-[#D8CFC2] text-xs font-semibold text-[#18212D] cursor-pointer"
@@ -653,7 +638,6 @@ export const ParliamentWatch: React.FC = () => {
                   <th className="py-3 px-4 font-bold">{lang === 'hi' ? 'विषय' : 'Subject'}</th>
                   <th className="py-3 px-4 font-bold">{lang === 'hi' ? 'पूछा गया' : 'Asked By'}</th>
                   <th className="py-3 px-4 font-bold">{lang === 'hi' ? 'उत्तर दिया' : 'Answered By'}</th>
-                  <th className="py-3 px-4 font-bold">{lang === 'hi' ? 'प्रासंगिकता' : 'Relevance'}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#EAE2D6]">
@@ -677,7 +661,6 @@ export const ParliamentWatch: React.FC = () => {
                       <div className="font-medium text-[#214A70]">{t(item.answeredBy, lang)}</div>
                       <div className="text-[11px] text-[#525E6B]">{t(item.ministry, lang)}</div>
                     </td>
-                    <td className="py-3 px-4 font-bold text-[#1E6B52]">{item.relevanceScore}%</td>
                   </tr>
                 ))}
               </tbody>
