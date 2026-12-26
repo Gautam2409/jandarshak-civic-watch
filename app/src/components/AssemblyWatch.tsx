@@ -250,8 +250,8 @@ export const AssemblyWatch: React.FC = () => {
             <span>
               {localityScope === 'locality'
                 ? lang === 'hi'
-                  ? `फ़िल्टर सक्रिय: केवल ${t(selectedLocality.assemblyName, lang)} से जुड़े विधानसभा रिकॉर्ड`
-                  : `Showing Vidhan Sabha records specifically matching ${t(selectedLocality.assemblyName, lang)}`
+                  ? `विधानसभा फ़िल्टर: ${t(selectedLocality.assemblyName, lang)} से संबंधित रिकॉर्ड (जिला व बजट विषयों सहित)`
+                  : `Showing Vidhan Sabha records relevant to ${t(selectedLocality.assemblyName, lang)} (includes citywide & state budget items)`
                 : lang === 'hi'
                 ? `पूरे जिले के विधानसभा रिकॉर्ड दिखाए जा रहे हैं`
                 : `Showing all Vidhan Sabha records for the full district`}

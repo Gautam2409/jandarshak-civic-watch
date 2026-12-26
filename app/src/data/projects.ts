@@ -37,7 +37,7 @@ export const PROJECTS: CivicProject[] = [
     paimanaTracked: true,
     sources: [
       { publisher: 'PMSSY / MoHFW & PAIMANA', url: 'https://pmssy-mohfw.nic.in/', retrievedAt: '2026-12-26' },
-      { publisher: 'ThePrint / Tribune Progress Review', url: 'https://www.cspm.gov.in/', retrievedAt: '2026-12-26' },
+      { publisher: 'MoSPI PAIMANA Portal', url: 'https://www.cspm.gov.in/', retrievedAt: '2026-12-26' },
     ],
     lastVerified: '2026-12-26',
   },
@@ -176,7 +176,7 @@ export const PROJECTS: CivicProject[] = [
     },
     paimanaTracked: false,
     sources: [
-      { publisher: 'Indian Railways / NWR (Sansad Reply)', url: 'https://nwr.indianrailways.gov.in/', retrievedAt: '2026-12-26' },
+      { publisher: 'Indian Railways (NWR Portal)', url: 'https://nwr.indianrailways.gov.in/', retrievedAt: '2026-12-26' },
     ],
     lastVerified: '2026-12-26',
   },
@@ -416,7 +416,7 @@ export const PROJECTS: CivicProject[] = [
     },
     paimanaTracked: true,
     sources: [
-      { publisher: 'PM India / Union Cabinet Release', url: 'https://www.pmindia.gov.in/', retrievedAt: '2026-12-26' },
+      { publisher: 'PM India Portal', url: 'https://www.pmindia.gov.in/', retrievedAt: '2026-12-26' },
       { publisher: 'Rajasthan Metro Rail Corp (RMRCL)', url: 'https://transport.rajasthan.gov.in/jmrc/', retrievedAt: '2026-12-26' },
     ],
     lastVerified: '2026-12-26',

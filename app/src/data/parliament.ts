@@ -52,7 +52,7 @@ export const PARLIAMENT_ITEMS: ParliamentaryItem[] = [
     },
     sources: [
       {
-        publisher: 'Digital Sansad — Lok Sabha Questions',
+        publisher: 'Digital Sansad (Q&A Search Portal)',
         url: 'https://sansad.in/ls/questions/questions-and-answers',
         retrievedAt: '2026-12-26',
       },
@@ -113,7 +113,7 @@ export const PARLIAMENT_ITEMS: ParliamentaryItem[] = [
     },
     sources: [
       {
-        publisher: 'Digital Sansad — MoSPI Reply',
+        publisher: 'Digital Sansad (Q&A Search Portal)',
         url: 'https://sansad.in/ls/questions/questions-and-answers',
         retrievedAt: '2026-12-26',
       },
@@ -175,12 +175,12 @@ export const PARLIAMENT_ITEMS: ParliamentaryItem[] = [
     },
     sources: [
       {
-        publisher: 'PM India / PIB Cabinet Release',
+        publisher: 'PM India Portal',
         url: 'https://www.pmindia.gov.in/',
         retrievedAt: '2026-12-26',
       },
       {
-        publisher: 'Digital Sansad — MoHUA Replies',
+        publisher: 'Digital Sansad (Q&A Search Portal)',
         url: 'https://sansad.in/ls/questions/questions-and-answers',
         retrievedAt: '2026-12-26',
       },
@@ -236,7 +236,7 @@ export const PARLIAMENT_ITEMS: ParliamentaryItem[] = [
     },
     sources: [
       {
-        publisher: 'Digital Sansad — Lok Sabha Questions',
+        publisher: 'Digital Sansad (Q&A Search Portal)',
         url: 'https://sansad.in/ls/questions/questions-and-answers',
         retrievedAt: '2026-12-26',
       },
@@ -297,7 +297,7 @@ export const PARLIAMENT_ITEMS: ParliamentaryItem[] = [
     },
     sources: [
       {
-        publisher: 'Digital Sansad / MoRTH',
+        publisher: 'Digital Sansad (Q&A Search Portal)',
         url: 'https://sansad.in/ls/questions/questions-and-answers',
         retrievedAt: '2026-12-26',
       },
@@ -359,7 +359,7 @@ export const PARLIAMENT_ITEMS: ParliamentaryItem[] = [
     },
     sources: [
       {
-        publisher: 'Digital Sansad — Jal Shakti Questions',
+        publisher: 'Digital Sansad (Q&A Search Portal)',
         url: 'https://sansad.in/ls/questions/questions-and-answers',
         retrievedAt: '2026-12-26',
       },
@@ -416,7 +416,7 @@ export const PARLIAMENT_ITEMS: ParliamentaryItem[] = [
     },
     sources: [
       {
-        publisher: 'Digital Sansad — Lok Sabha Record',
+        publisher: 'Digital Sansad (Debates Portal)',
         url: 'https://sansad.in/ls/debates',
         retrievedAt: '2026-12-26',
       },
@@ -468,7 +468,7 @@ export const PARLIAMENT_ITEMS: ParliamentaryItem[] = [
     },
     sources: [
       {
-        publisher: 'Digital Sansad — Rajya Sabha Questions',
+        publisher: 'Digital Sansad (Rajya Sabha Portal)',
         url: 'https://sansad.in/rs/questions/questions-and-answers',
         retrievedAt: '2026-12-26',
       },
@@ -531,7 +531,7 @@ export const PARLIAMENT_ITEMS: ParliamentaryItem[] = [
         retrievedAt: '2026-12-26',
       },
       {
-        publisher: 'Digital Sansad — MNRE Questions',
+        publisher: 'Digital Sansad (Q&A Search Portal)',
         url: 'https://sansad.in/ls/questions/questions-and-answers',
         retrievedAt: '2026-12-26',
       },
@@ -583,7 +583,7 @@ export const PARLIAMENT_ITEMS: ParliamentaryItem[] = [
     },
     sources: [
       {
-        publisher: 'Digital Sansad — Lok Sabha Record',
+        publisher: 'Digital Sansad (Debates Portal)',
         url: 'https://sansad.in/ls/debates',
         retrievedAt: '2026-12-26',
       },
@@ -640,7 +640,7 @@ export const PARLIAMENT_ITEMS: ParliamentaryItem[] = [
     },
     sources: [
       {
-        publisher: 'Digital Sansad — Lok Sabha Record',
+        publisher: 'Digital Sansad (Q&A Search Portal)',
         url: 'https://sansad.in/ls/questions/questions-and-answers',
         retrievedAt: '2026-12-26',
       },
@@ -698,7 +698,7 @@ export const PARLIAMENT_ITEMS: ParliamentaryItem[] = [
     },
     sources: [
       {
-        publisher: 'Digital Sansad — Rule 377 Proceedings',
+        publisher: 'Digital Sansad (Debates Portal)',
         url: 'https://sansad.in/ls/debates',
         retrievedAt: '2026-12-26',
       },
@@ -761,7 +761,7 @@ export const PARLIAMENT_ITEMS: ParliamentaryItem[] = [
         retrievedAt: '2026-12-26',
       },
       {
-        publisher: 'Digital Sansad — Lok Sabha Questions',
+        publisher: 'Digital Sansad (Q&A Search Portal)',
         url: 'https://sansad.in/ls/questions/questions-and-answers',
         retrievedAt: '2026-12-26',
       },
@@ -814,7 +814,7 @@ export const PARLIAMENT_ITEMS: ParliamentaryItem[] = [
     },
     sources: [
       {
-        publisher: 'Digital Sansad — Lok Sabha Railways Reply',
+        publisher: 'Digital Sansad (Q&A Search Portal)',
         url: 'https://sansad.in/ls/questions/questions-and-answers',
         retrievedAt: '2026-12-26',
       },
@@ -866,7 +866,7 @@ export const PARLIAMENT_ITEMS: ParliamentaryItem[] = [
     },
     sources: [
       {
-        publisher: 'Digital Sansad — Rule 377',
+        publisher: 'Digital Sansad (Debates Portal)',
         url: 'https://sansad.in/ls/debates',
         retrievedAt: '2026-12-26',
       },
@@ -922,7 +922,7 @@ export const PARLIAMENT_ITEMS: ParliamentaryItem[] = [
     },
     sources: [
       {
-        publisher: 'Digital Sansad — Debates',
+        publisher: 'Digital Sansad (Debates Portal)',
         url: 'https://sansad.in/ls/debates',
         retrievedAt: '2026-12-26',
       },

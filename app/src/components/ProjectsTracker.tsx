@@ -555,10 +555,13 @@ export const ProjectsTracker: React.FC = () => {
         </div>
         <div className="bg-white rounded-xl border border-[#D8CFC2] p-4">
           <p className="text-xs text-[#525E6B] font-medium">
-            {lang === 'hi' ? 'मूल लक्ष्य से देरी वाले काम' : 'Past Original Target / Delayed'}
+            {lang === 'hi' ? 'संशोधित / बढ़ी समय-सीमा' : 'Revised / Extended Timeline'}
           </p>
           <p className="font-editorial text-2xl sm:text-3xl font-bold text-[#9F2E2E] mt-1">
             {stats.delayed}
+          </p>
+          <p className="text-[10px] text-[#525E6B] mt-0.5">
+            {lang === 'hi' ? 'मूल लक्ष्य से आगे खिसके कार्य' : 'Expected date later than original target'}
           </p>
         </div>
       </div>

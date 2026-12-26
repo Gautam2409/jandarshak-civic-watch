@@ -51,7 +51,7 @@ export const ASSEMBLY_ITEMS: AssemblyItem[] = [
       hi: 'रेवाड़ी विधायक द्वारा धारूहेड़ा की सबसे बड़ी नागरिक समस्या पर उठाया गया मुद्दा।',
     },
     sources: [
-      { publisher: 'Haryana Vidhan Sabha Proceedings', url: 'https://haryanaassembly.gov.in/', retrievedAt: '2026-12-26' },
+      { publisher: 'Haryana Vidhan Sabha Portal', url: 'https://haryanaassembly.gov.in/', retrievedAt: '2026-12-26' },
       { publisher: 'DIPR Haryana Press Releases', url: 'https://prharyana.gov.in/', retrievedAt: '2026-12-26' },
     ],
     lastVerified: '2026-12-26',
@@ -103,7 +103,7 @@ export const ASSEMBLY_ITEMS: AssemblyItem[] = [
       hi: 'बावल विधायक द्वारा सीधे पूछा गया प्रश्न, जहां एम्स परिसर स्थित है।',
     },
     sources: [
-      { publisher: 'Haryana Vidhan Sabha Questions', url: 'https://haryanaassembly.gov.in/', retrievedAt: '2026-12-26' },
+      { publisher: 'Haryana Vidhan Sabha Portal', url: 'https://haryanaassembly.gov.in/', retrievedAt: '2026-12-26' },
       { publisher: 'DIPR Haryana', url: 'https://prharyana.gov.in/', retrievedAt: '2026-12-26' },
     ],
     lastVerified: '2026-12-26',
@@ -150,7 +150,7 @@ export const ASSEMBLY_ITEMS: AssemblyItem[] = [
       hi: 'रेवाड़ी विधानसभा के भीतर अटकी ₹100 करोड़ की शहरी सड़क से सीधा जुड़ाव।',
     },
     sources: [
-      { publisher: 'Haryana Vidhan Sabha', url: 'https://haryanaassembly.gov.in/', retrievedAt: '2026-12-26' },
+      { publisher: 'Haryana Vidhan Sabha Portal', url: 'https://haryanaassembly.gov.in/', retrievedAt: '2026-12-26' },
     ],
     lastVerified: '2026-12-26',
   },
@@ -197,7 +197,7 @@ export const ASSEMBLY_ITEMS: AssemblyItem[] = [
       hi: 'कोसली विधानसभा (AC-73) के ग्रामीण पानी व सड़क मुद्दों से सीधे जुड़ा।',
     },
     sources: [
-      { publisher: 'Haryana Vidhan Sabha', url: 'https://haryanaassembly.gov.in/', retrievedAt: '2026-12-26' },
+      { publisher: 'Haryana Vidhan Sabha Portal', url: 'https://haryanaassembly.gov.in/', retrievedAt: '2026-12-26' },
     ],
     lastVerified: '2026-12-26',
   },
@@ -298,7 +298,7 @@ export const ASSEMBLY_ITEMS: AssemblyItem[] = [
       hi: 'जयपुर विधायक व उपमुख्यमंत्री द्वारा पेश राज्य बजट, जिससे जयपुर मेट्रो फेज-2 संभव हुआ।',
     },
     sources: [
-      { publisher: 'Rajasthan Vidhan Sabha Budget Proceedings', url: 'https://assembly.rajasthan.gov.in/', retrievedAt: '2026-12-26' },
+      { publisher: 'Rajasthan Vidhan Sabha Portal', url: 'https://assembly.rajasthan.gov.in/', retrievedAt: '2026-12-26' },
       { publisher: 'Finance Dept, Govt. of Rajasthan', url: 'https://finance.rajasthan.gov.in/', retrievedAt: '2026-12-26' },
     ],
     lastVerified: '2026-12-26',
@@ -346,7 +346,7 @@ export const ASSEMBLY_ITEMS: AssemblyItem[] = [
       hi: 'पश्चिमी और दक्षिणी जयपुर की सबसे बड़ी घरेलू पेयजल समस्या से जुड़ा।',
     },
     sources: [
-      { publisher: 'Rajasthan Vidhan Sabha Questions', url: 'https://assembly.rajasthan.gov.in/', retrievedAt: '2026-12-26' },
+      { publisher: 'Rajasthan Vidhan Sabha Portal', url: 'https://assembly.rajasthan.gov.in/', retrievedAt: '2026-12-26' },
       { publisher: 'PHED Rajasthan', url: 'https://phedwater.rajasthan.gov.in/', retrievedAt: '2026-12-26' },
     ],
     lastVerified: '2026-12-26',
@@ -394,7 +394,7 @@ export const ASSEMBLY_ITEMS: AssemblyItem[] = [
       hi: 'जयपुर के सबसे बड़े सरकारी अस्पताल और ₹25 लाख की MAA स्वास्थ्य योजना से जुड़ा।',
     },
     sources: [
-      { publisher: 'Rajasthan Vidhan Sabha', url: 'https://assembly.rajasthan.gov.in/', retrievedAt: '2026-12-26' },
+      { publisher: 'Rajasthan Vidhan Sabha Portal', url: 'https://assembly.rajasthan.gov.in/', retrievedAt: '2026-12-26' },
     ],
     lastVerified: '2026-12-26',
   },
@@ -441,7 +441,7 @@ export const ASSEMBLY_ITEMS: AssemblyItem[] = [
       hi: 'परकोटा क्षेत्र के विधायकों द्वारा स्थानीय ट्रैफिक व नगर निगम समस्याओं पर उठाया गया।',
     },
     sources: [
-      { publisher: 'Rajasthan Vidhan Sabha Proceedings', url: 'https://assembly.rajasthan.gov.in/', retrievedAt: '2026-12-26' },
+      { publisher: 'Rajasthan Vidhan Sabha Portal', url: 'https://assembly.rajasthan.gov.in/', retrievedAt: '2026-12-26' },
     ],
     lastVerified: '2026-12-26',
   },
@@ -490,7 +490,7 @@ export const ASSEMBLY_ITEMS: AssemblyItem[] = [
       hi: 'जयपुर की सभी बाहरी तहसीलों की प्रशासनिक जिला सीमाओं को सीधे प्रभावित किया।',
     },
     sources: [
-      { publisher: 'Rajasthan Vidhan Sabha Debate Record', url: 'https://assembly.rajasthan.gov.in/', retrievedAt: '2026-12-26' },
+      { publisher: 'Rajasthan Vidhan Sabha Portal', url: 'https://assembly.rajasthan.gov.in/', retrievedAt: '2026-12-26' },
       { publisher: 'DIPR Rajasthan', url: 'https://dipr.rajasthan.gov.in/', retrievedAt: '2026-12-26' },
     ],
     lastVerified: '2026-12-26',
@@ -538,7 +538,7 @@ export const ASSEMBLY_ITEMS: AssemblyItem[] = [
       hi: 'झोटवाड़ा विधायक व उद्योग मंत्री द्वारा जयपुर के प्रमुख रोजगार प्रोजेक्ट पर दिया गया वक्तव्य।',
     },
     sources: [
-      { publisher: 'Rajasthan Vidhan Sabha', url: 'https://assembly.rajasthan.gov.in/', retrievedAt: '2026-12-26' },
+      { publisher: 'Rajasthan Vidhan Sabha Portal', url: 'https://assembly.rajasthan.gov.in/', retrievedAt: '2026-12-26' },
       { publisher: 'RIICO Rajasthan', url: 'https://riico.co.in/', retrievedAt: '2026-12-26' },
     ],
     lastVerified: '2026-12-26',
