@@ -8,7 +8,6 @@ import { PROJECTS } from '../data/projects';
 import { SCHEMES } from '../data/schemes';
 import { BUSINESS_TENDERS } from '../data/tenders';
 import { DISTRICTS } from '../data/geographies';
-import { formatCrore } from '../i18n/formatters';
 import {
   matchesLocalityAssembly,
   matchesLocalityParliament,
@@ -43,11 +42,6 @@ export const HomeDoors: React.FC = () => {
   const filteredProjects = selectedLocality
     ? PROJECTS.filter((p) => matchesLocalityProject(p, selectedLocality))
     : PROJECTS.filter((p) => (activeDistrict ? p.districtId === activeDistrict : true));
-
-  const totalProjectValueCr = filteredProjects.reduce(
-    (sum, p) => sum + (p.revisedCostCr ?? p.sanctionedCostCr),
-    0
-  );
 
   const activeState = activeDistrict ? DISTRICTS[activeDistrict].stateId : null;
   const schemeCount = SCHEMES.filter(
@@ -97,8 +91,8 @@ export const HomeDoors: React.FC = () => {
       ctaColor: 'text-[#0F172A]',
       stat:
         lang === 'hi'
-          ? `${filteredProjects.length} परियोजनाएं · ${formatCrore(totalProjectValueCr, lang)}`
-          : `${filteredProjects.length} works · ${formatCrore(totalProjectValueCr, lang)}`,
+          ? `${filteredProjects.length} परियोजनाएं (स्थानीय + कॉरिडोर)`
+          : `${filteredProjects.length} tracked works (local + corridor)`,
       title: UI.doors.projects.title,
       desc: {
         en: 'Both Central (NHAI, Railways, AIIMS) and State (HSVP, JDA, PHED, RIICO) works — real budgets, progress bars, delays, and interactive map pins.',

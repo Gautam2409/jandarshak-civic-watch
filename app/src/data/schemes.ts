@@ -783,6 +783,7 @@ export const SCHEMES: CivicScheme[] = [
     },
     rules: {
       states: ['haryana', 'rajasthan'],
+      maxAnnualIncomeLakh: 7.0,
       occupations: ['farmer'],
     },
     stateIdRail: { en: 'Aadhaar e-KYC + Land Record Seeding (Patwari / CSC)', hi: 'आधार ई-केवाईसी + भूमि रिकॉर्ड सीडिंग (पटवारी / CSC)' },
@@ -917,6 +918,7 @@ export const SCHEMES: CivicScheme[] = [
     rules: {
       states: ['haryana', 'rajasthan'],
       minAge: 18,
+      maxAnnualIncomeLakh: 3.0,
       occupations: ['business_vendor', 'worker_artisan'],
     },
     stateIdRail: { en: 'Aadhaar + Municipal Vending Certificate (MC Rewari / JMC)', hi: 'आधार + नगर निकाय वेंडिंग सर्टिफिकेट' },
@@ -951,6 +953,7 @@ export const SCHEMES: CivicScheme[] = [
     rules: {
       states: ['haryana', 'rajasthan'],
       minAge: 18,
+      maxAnnualIncomeLakh: 3.0,
       occupations: ['business_vendor', 'worker_artisan'],
     },
     stateIdRail: { en: 'JanSamarth Portal (Direct Bank Matching)', hi: 'जनसमर्थ पोर्टल (सीधा बैंक मिलान)' },
@@ -1053,6 +1056,7 @@ export const SCHEMES: CivicScheme[] = [
     },
     rules: {
       states: ['haryana', 'rajasthan'],
+      maxAnnualIncomeLakh: 7.0,
       occupations: ['farmer'],
     },
     stateIdRail: { en: 'PMFBY Portal / Crop Insurance App / KCC Bank', hi: 'PMFBY पोर्टल / क्रॉप इंश्योरेंस ऐप / KCC बैंक' },

@@ -24,7 +24,6 @@ import { ASSEMBLY_ITEMS } from '../data/assembly';
 import { PROJECTS } from '../data/projects';
 import { SCHEMES } from '../data/schemes';
 import { UI, t } from '../i18n/translations';
-import { formatCrore } from '../i18n/formatters';
 import { searchLocalities } from '../utils/search';
 import {
   matchesLocalityAssembly,
@@ -71,7 +70,6 @@ export const LocalityResolver: React.FC = () => {
     const parl = PARLIAMENT_ITEMS.filter((item) => matchesLocalityParliament(item, selectedLocality));
     const asm = ASSEMBLY_ITEMS.filter((item) => matchesLocalityAssembly(item, selectedLocality));
     const projs = PROJECTS.filter((p) => matchesLocalityProject(p, selectedLocality));
-    const totalCr = projs.reduce((sum, p) => sum + (p.revisedCostCr ?? p.sanctionedCostCr), 0);
     const schemes = SCHEMES.filter(
       (s) => s.kind === 'person' && s.rules.states.includes(selectedLocality.stateId)
     );
@@ -79,7 +77,6 @@ export const LocalityResolver: React.FC = () => {
       parlCount: parl.length,
       asmCount: asm.length,
       projCount: projs.length,
-      totalCr,
       schemeCount: schemes.length,
     };
   }, [selectedLocality]);
@@ -215,9 +212,9 @@ export const LocalityResolver: React.FC = () => {
               <button
                 key={loc.id}
                 onClick={() => handleSelect(loc)}
-                className={`px-3 py-1 rounded-full text-xs font-medium border transition-all cursor-pointer ${
+                className={`px-3 py-1 rounded-full text-xs font-medium border transition-all cursor-pointer focus:outline-none ${
                   active
-                    ? 'bg-[#18212D] text-white border-[#18212D]'
+                    ? 'bg-[#0F172A] text-white border-[#0F172A] font-bold'
                     : 'bg-[#FAF7F2] text-[#18212D] border-[#D8CFC2] hover:border-[#B54724] hover:text-[#B54724]'
                 }`}
               >
@@ -259,8 +256,8 @@ export const LocalityResolver: React.FC = () => {
           <div className="bg-[#F3EDE3] border-b border-[#D8CFC2] px-5 py-3.5">
             <p className="text-[11px] font-bold uppercase tracking-wider text-[#525E6B] mb-2.5">
               {lang === 'hi'
-                ? `${t(selectedLocality.name, lang).split('(')[0].trim()} के लिए फ़िल्टर किया गया डेटा — सीधे खोलें:`
-                : `Filtered directly for ${t(selectedLocality.name, lang).split('(')[0].trim()} — jump straight in:`}
+                ? `${t(selectedLocality.assemblyName, lang)} व ${t(selectedLocality.lokSabhaName, lang)} के अनुसार फ़िल्टर किया गया डेटा:`
+                : `Constituency & district records for ${t(selectedLocality.assemblyName, lang)} / ${t(selectedLocality.lokSabhaName, lang)}:`}
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
               <button
@@ -325,11 +322,10 @@ export const LocalityResolver: React.FC = () => {
                   <div className="min-w-0">
                     <div className="text-xs font-bold text-[#18212D] group-hover:text-[#B54724] truncate">
                       {localityMetrics.projCount}{' '}
-                      {lang === 'hi' ? 'स्थानीय प्रोजेक्ट्स' : 'Projects Near You'}
+                      {lang === 'hi' ? 'प्रोजेक्ट्स (स्थानीय व कॉरिडोर)' : 'Projects (Local + Corridor)'}
                     </div>
                     <div className="text-[11px] text-[#525E6B] truncate">
-                      {formatCrore(localityMetrics.totalCr, lang)} ·{' '}
-                      {lang === 'hi' ? 'नक्शे पर देखें' : 'View on map'}
+                      {lang === 'hi' ? 'बजट, प्रगति और नक्शा देखें' : 'Inspect progress & map'}
                     </div>
                   </div>
                 </div>

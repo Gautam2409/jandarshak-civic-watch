@@ -10,9 +10,9 @@ export const LocalWorksSection: React.FC = () => {
   const [fundFilter, setFundFilter] = useState<'all' | 'MPLADS' | 'MLALADS'>('all');
 
   const filtered = useMemo(() => {
-    return LOCAL_FUND_WORKS.filter((w) => {
+    const exactMatch = LOCAL_FUND_WORKS.filter((w) => {
       if (selectedLocality && localityScope === 'locality' && districtFilter === selectedLocality.districtId) {
-        if (w.assemblyId !== selectedLocality.assemblyId && w.lokSabhaId !== selectedLocality.lokSabhaId) {
+        if (w.assemblyId !== selectedLocality.assemblyId) {
           return false;
         }
       } else if (districtFilter !== 'all' && w.districtId !== districtFilter) {
@@ -21,6 +21,7 @@ export const LocalWorksSection: React.FC = () => {
       if (fundFilter !== 'all' && w.fundType !== fundFilter) return false;
       return true;
     });
+    return exactMatch;
   }, [districtFilter, selectedLocality, localityScope, fundFilter]);
 
   const totalLakh = useMemo(() => filtered.reduce((s, w) => s + w.costLakh, 0), [filtered]);

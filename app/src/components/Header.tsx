@@ -39,8 +39,8 @@ export const Header: React.FC = () => {
             <RefreshCw className="w-3 h-3 text-[#6EE7B7]" />
             {lastRefreshedDate
               ? lang === 'hi'
-                ? `ऑटो-अपडेट: ${formatDate(lastRefreshedDate, lang)} (साप्ताहिक)`
-                : `Auto-refreshed: ${formatDate(lastRefreshedDate, lang)} (Weekly)`
+                ? `संकलित डेटा · अंतिम जांच: ${formatDate(lastRefreshedDate, lang)}`
+                : `Curated dataset · Audited: ${formatDate(lastRefreshedDate, lang)}`
               : lang === 'hi'
               ? 'सरल भाषा · हर तथ्य का सरकारी स्रोत'
               : 'Plain language · Every fact officially sourced'}

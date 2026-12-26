@@ -70,8 +70,23 @@ function matchesProfile(scheme: CivicScheme, profile: EligibilityProfile): boole
     if (approxIncome > r.maxAnnualIncomeLakh) return false;
   }
 
-  if (profile.occupation && r.occupations && !r.occupations.includes('any')) {
-    if (!r.occupations.includes(profile.occupation)) return false;
+  const hasStartedWizard = Boolean(
+    profile.age !== '' ||
+      profile.gender ||
+      profile.annualIncomeLakh ||
+      profile.occupation ||
+      profile.category
+  );
+
+  // If the user started entering age/income but did NOT pick a specific occupation,
+  // do NOT leak occupation-restricted schemes (e.g., Farmer/Student/Artisan/Street Vendor)
+  // into a senior/salaried profile.
+  if (r.occupations && !r.occupations.includes('any')) {
+    if (profile.occupation) {
+      if (!r.occupations.includes(profile.occupation)) return false;
+    } else if (hasStartedWizard) {
+      return false;
+    }
   }
 
   if (profile.category && r.socialCategories && !r.socialCategories.includes('any')) {
@@ -388,7 +403,7 @@ export const SchemeFinder: React.FC = () => {
               {/* 5. Occupation */}
               <div>
                 <label className="block text-xs font-bold text-[#525E6B] mb-1">
-                  {lang === 'hi' ? '5. पेशा / कार्य' : '5. Occupation'}
+                  {lang === 'hi' ? '5. पेशा / कार्य (किसान/छात्र/व्यापार योजना हेतु चुनें)' : '5. Occupation (pick to unlock Farmer/Student/Business schemes)'}
                 </label>
                 <select
                   value={profile.occupation}

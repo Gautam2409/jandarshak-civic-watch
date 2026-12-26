@@ -51,8 +51,8 @@ const TYPE_LABELS: Record<ParliamentaryItemType, { en: string; hi: string; cls: 
     cls: 'bg-[#E5F3ED] text-[#1E6B52] border-[#C3E2D5]',
   },
   committee_report: {
-    en: 'Committee Report',
-    hi: 'समिति रिपोर्ट',
+    en: 'Ministry / Cabinet Record',
+    hi: 'मंत्रालय / कैबिनेट रिकॉर्ड',
     cls: 'bg-[#F3EDE3] text-[#18212D] border-[#D8CFC2]',
   },
   mplads: {
@@ -244,8 +244,8 @@ export const ParliamentWatch: React.FC = () => {
             <span>
               {localityScope === 'locality'
                 ? lang === 'hi'
-                  ? `फ़िल्टर सक्रिय: केवल ${t(selectedLocality.name, lang).split('(')[0].trim()} (${t(selectedLocality.lokSabhaName, lang)}) के रिकॉर्ड`
-                  : `Showing records specifically matching ${t(selectedLocality.name, lang).split('(')[0].trim()} (${t(selectedLocality.lokSabhaName, lang)})`
+                  ? `निर्वाचन क्षेत्र फ़िल्टर: ${t(selectedLocality.lokSabhaName, lang)} व ${t(selectedLocality.assemblyName, lang)} से जुड़े रिकॉर्ड`
+                  : `Constituency filter: records touching ${t(selectedLocality.lokSabhaName, lang)} / ${t(selectedLocality.assemblyName, lang)}`
                 : lang === 'hi'
                 ? `पूरे जिले के रिकॉर्ड दिखाए जा रहे हैं`
                 : `Showing all records for the full district`}
@@ -258,7 +258,7 @@ export const ParliamentWatch: React.FC = () => {
                 localityScope === 'locality' ? 'bg-[#B54724] text-white' : 'text-[#525E6B]'
               }`}
             >
-              {lang === 'hi' ? 'मेरा क्षेत्र' : 'My Locality Only'}
+              {lang === 'hi' ? 'मेरी सीट' : 'My Constituency'}
             </button>
             <button
               onClick={() => setLocalityScope('district')}
@@ -508,6 +508,11 @@ export const ParliamentWatch: React.FC = () => {
                 <h2 className="font-editorial text-xl sm:text-2xl font-bold text-[#18212D] leading-snug">
                   {t(item.title, lang)}
                 </h2>
+
+                {/* Relevance explanation */}
+                <p className="mt-2 text-xs text-[#047857] font-medium">
+                  {lang === 'hi' ? 'क्यों प्रासंगिक है:' : 'Why relevant here:'} {t(item.relevanceReason, lang)}
+                </p>
 
                 {/* WHO ASKED vs WHO RESPONDED — Clean Legislative Exchange Strip */}
                 <div className="mt-4 grid grid-cols-1 lg:grid-cols-2 gap-3.5">

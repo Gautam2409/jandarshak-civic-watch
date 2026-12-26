@@ -38,15 +38,15 @@ const TIER_META: Record<
 
 const STAGE_META = {
   open_now: {
-    label: { en: 'Open for Bidding Now', hi: 'अभी आवेदन खुला है' },
+    label: { en: 'Indicative Active Window (Verify NIT)', hi: 'संभावित चालू चरण (पोर्टल पर जांचें)' },
     cls: 'bg-[#047857] text-white',
   },
   pre_bid: {
-    label: { en: 'Pre-Bid / Spec Stage', hi: 'प्री-बिड / तैयारी चरण' },
+    label: { en: 'Pre-Bid / Planning Stage', hi: 'प्री-बिड / तैयारी चरण' },
     cls: 'bg-[#1D4ED8] text-white',
   },
   upcoming_pipeline: {
-    label: { en: 'Upcoming — Prepare Docs Now', hi: 'आगामी अवसर — दस्तावेज़ तैयार रखें' },
+    label: { en: 'Indicative Upcoming Pipeline', hi: 'आगामी संभावित अवसर — तैयारी रखें' },
     cls: 'bg-[#B45309] text-white',
   },
 };
@@ -156,6 +156,18 @@ export const TendersTracker: React.FC = () => {
         </div>
       </div>
 
+      {/* Mandatory Indicative Pipeline Notice (Protects Contractors from Relying on Unverified NITs) */}
+      <div className="rounded-xl bg-[#FFFBEB] border border-[#FCD34D] p-4 text-xs sm:text-sm text-[#78350F] leading-relaxed">
+        <strong>
+          {lang === 'hi'
+            ? 'ज़रूरी सूचना — यह सांकेतिक अवसर गाइड (Indicative Pipeline) है, आधिकारिक NIT नहीं:'
+            : 'Important — Indicative Opportunity Pipeline (Not an Official NIT):'}
+        </strong>{' '}
+        {lang === 'hi'
+          ? 'यहां दिए गए अनुमानित मूल्य और चरण आगामी सरकारी कार्यों की तैयारी व पंजीकरण के लिए हैं। बोली लगाने से पहले सटीक Tender ID, EMD राशि और अंतिम तिथि की जांच GeM, Haryana e-Tenders या Rajasthan e-Proc पोर्टल पर अवश्य करें।'
+          : 'Estimated values and stages below are derived from sanctioned local projects to help MSMEs and contractors prepare registrations early. Always verify live Tender IDs, EMD amounts, and exact bid closing dates on GeM, Haryana e-Tenders, or Rajasthan e-Proc before bidding.'}
+      </div>
+
       {/* 3 Big Visual Business-Size Filter Cards (Simple for non-tech business owners!) */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
         {(['msme_gem', 'mid_contractor', 'large_epc'] as const).map((tier) => {
@@ -243,10 +255,10 @@ export const TendersTracker: React.FC = () => {
               }
               className="w-full py-2 px-3 rounded-xl bg-[#F8FAFC] border border-[#CBD5E1] text-xs font-bold text-[#0F172A]"
             >
-              <option value="all">{lang === 'hi' ? 'सभी चरण (चालू + आगामी)' : 'All Stages (Open + Upcoming)'}</option>
-              <option value="open_now">{lang === 'hi' ? 'अभी आवेदन खुला है' : 'Open for Bidding Now'}</option>
-              <option value="pre_bid">{lang === 'hi' ? 'प्री-बिड चरण' : 'Pre-Bid Stage'}</option>
-              <option value="upcoming_pipeline">{lang === 'hi' ? 'आगामी (तैयारी करें)' : 'Upcoming Pipeline'}</option>
+              <option value="all">{lang === 'hi' ? 'सभी चरण (संभावित चालू + आगामी)' : 'All Pipeline Stages'}</option>
+              <option value="open_now">{lang === 'hi' ? 'संभावित चालू चरण (NIT जांचें)' : 'Indicative Active Window'}</option>
+              <option value="pre_bid">{lang === 'hi' ? 'प्री-बिड चरण' : 'Pre-Bid / Planning Stage'}</option>
+              <option value="upcoming_pipeline">{lang === 'hi' ? 'आगामी संभावित अवसर' : 'Upcoming Pipeline'}</option>
             </select>
           </div>
         </div>

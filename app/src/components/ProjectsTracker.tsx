@@ -92,15 +92,15 @@ const SECTORS: { id: 'all' | ProjectSector; label: { en: string; hi: string } }[
 ];
 
 const TILE_PROVIDERS = {
+  esri: {
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+    attribution: 'Tiles &copy; Esri &mdash; OpenStreetMap contributors',
+    label: { en: 'Clean Atlas (Esri)', hi: 'एटलस नक्शा (Esri)' },
+  },
   osm: {
     url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
     attribution: '&copy; OpenStreetMap contributors',
     label: { en: 'Street Map (OSM)', hi: 'सड़क नक्शा (OSM)' },
-  },
-  esri: {
-    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
-    attribution: 'Tiles &copy; Esri',
-    label: { en: 'Clean Atlas (Esri)', hi: 'एटलस नक्शा (Esri)' },
   },
 };
 
@@ -124,7 +124,7 @@ export const ProjectsTracker: React.FC = () => {
   const [fundingFilter, setFundingFilter] = useState<'all' | ProjectFundingTier>('all');
   const [paimanaOnly, setPaimanaOnly] = useState(false);
   const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
-  const [mapStyle, setMapStyle] = useState<'osm' | 'esri'>('osm');
+  const [mapStyle, setMapStyle] = useState<'esri' | 'osm'>('esri');
   const [focusedProjectId, setFocusedProjectId] = useState<string | null>(spotlightProjectId);
 
   // Sync deep-linked spotlight project when arriving from Parliament/Assembly/Tenders,
@@ -199,8 +199,8 @@ export const ProjectsTracker: React.FC = () => {
       zoom: 8,
       scrollWheelZoom: false,
     });
-    const initialTile = L.tileLayer(TILE_PROVIDERS.osm.url, {
-      attribution: TILE_PROVIDERS.osm.attribution,
+    const initialTile = L.tileLayer(TILE_PROVIDERS.esri.url, {
+      attribution: TILE_PROVIDERS.esri.attribution,
       maxZoom: 18,
     }).addTo(map);
 
@@ -242,18 +242,25 @@ export const ProjectsTracker: React.FC = () => {
     layer.clearLayers();
     const coords: [number, number][] = [];
 
-    filtered.forEach((proj) => {
-      coords.push(proj.coordinates);
+    filtered.forEach((proj, idx) => {
+      // Slight deterministic spread when multiple projects sit in the exact same neighborhood
+      const latOffset = ((idx % 3) - 1) * 0.0022;
+      const lngOffset = (Math.floor(idx / 3) % 3 - 1) * 0.0022;
+      const pinCoords: [number, number] = [
+        proj.coordinates[0] + latOffset,
+        proj.coordinates[1] + lngOffset,
+      ];
+      coords.push(pinCoords);
       const color = STATUS_STYLE[proj.status].dot;
       const isFocused = proj.id === focusedProjectId;
 
-      const marker = L.circleMarker(proj.coordinates, {
-        radius: isFocused ? 11 : 8,
+      const marker = L.circleMarker(pinCoords, {
+        radius: isFocused ? 9 : 6.5,
         fillColor: color,
         color: '#FFFFFF',
-        weight: isFocused ? 3 : 2,
+        weight: isFocused ? 2.5 : 2,
         opacity: 1,
-        fillOpacity: 0.94,
+        fillOpacity: 0.95,
       });
 
       const costText = formatCrore(proj.revisedCostCr ?? proj.sanctionedCostCr, lang);
@@ -371,8 +378,8 @@ export const ProjectsTracker: React.FC = () => {
             <span>
               {localityScope === 'locality'
                 ? lang === 'hi'
-                  ? `फ़िल्टर सक्रिय: केवल ${t(selectedLocality.name, lang).split('(')[0].trim()} (${t(selectedLocality.assemblyName, lang)}) से जुड़े प्रोजेक्ट्स`
-                  : `Showing projects specifically serving ${t(selectedLocality.name, lang).split('(')[0].trim()} (${t(selectedLocality.assemblyName, lang)})`
+                  ? `फ़िल्टर सक्रिय: ${t(selectedLocality.assemblyName, lang)} व ${t(selectedLocality.lokSabhaName, lang)} से जुड़े प्रोजेक्ट्स (शहर व हाईवे कॉरिडोर सहित)`
+                  : `Constituency filter: projects touching ${t(selectedLocality.assemblyName, lang)} / ${t(selectedLocality.lokSabhaName, lang)} (includes city-wide & corridor works)`
                 : lang === 'hi'
                 ? `पूरे जिले के सभी प्रोजेक्ट्स दिखाए जा रहे हैं`
                 : `Showing all projects across the full district`}
@@ -388,7 +395,7 @@ export const ProjectsTracker: React.FC = () => {
                 localityScope === 'locality' ? 'bg-[#B54724] text-white' : 'text-[#525E6B]'
               }`}
             >
-              {lang === 'hi' ? 'मेरा क्षेत्र' : 'My Locality Only'}
+              {lang === 'hi' ? 'मेरा क्षेत्र / सीट' : 'My Constituency'}
             </button>
             <button
               onClick={() => {
@@ -488,10 +495,13 @@ export const ProjectsTracker: React.FC = () => {
         </div>
         <div className="bg-white rounded-xl border border-[#D8CFC2] p-4">
           <p className="text-xs text-[#525E6B] font-medium">
-            {lang === 'hi' ? 'कुल अनुमानित लागत' : 'Combined Project Value'}
+            {lang === 'hi' ? 'कुल लागत (कॉरिडोर सहित)' : 'Combined Cost (incl. corridors)'}
           </p>
           <p className="font-editorial text-2xl sm:text-3xl font-bold text-[#18212D] mt-1">
             {formatCrore(stats.totalCost, lang)}
+          </p>
+          <p className="text-[10px] text-[#525E6B] mt-0.5">
+            {lang === 'hi' ? 'इसमें बड़े हाईवे/मेट्रो कॉरिडोर शामिल हैं' : 'Includes full multi-district corridor budgets'}
           </p>
         </div>
         <div className="bg-white rounded-xl border border-[#D8CFC2] p-4">
@@ -504,7 +514,7 @@ export const ProjectsTracker: React.FC = () => {
         </div>
         <div className="bg-white rounded-xl border border-[#D8CFC2] p-4">
           <p className="text-xs text-[#525E6B] font-medium">
-            {lang === 'hi' ? 'देरी / अड़चन वाले काम' : 'Delayed / Bottlenecked'}
+            {lang === 'hi' ? 'मूल लक्ष्य से देरी वाले काम' : 'Past Original Target / Delayed'}
           </p>
           <p className="font-editorial text-2xl sm:text-3xl font-bold text-[#9F2E2E] mt-1">
             {stats.delayed}

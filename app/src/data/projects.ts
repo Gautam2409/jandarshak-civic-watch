@@ -131,7 +131,7 @@ export const PROJECTS: CivicProject[] = [
     progressPercent: 72,
     originalCompletion: 'Dec 2025',
     expectedCompletion: 'Mid 2027',
-    status: 'under_construction',
+    status: 'delayed',
     statusNote: {
       en: 'Multiple VUPs/flyovers under active construction along the Gurugram–Jaipur NH-48 stretch to eliminate accident blackspots.',
       hi: 'दुर्घटना स्थलों को खत्म करने के लिए गुरुग्राम-जयपुर NH-48 पर कई अंडरपास और फ्लाईओवर का निर्माण तेजी से चल रहा है।',
@@ -165,7 +165,7 @@ export const PROJECTS: CivicProject[] = [
     progressPercent: 85,
     originalCompletion: 'Mar 2025',
     expectedCompletion: 'Early 2027',
-    status: 'under_construction',
+    status: 'delayed',
     statusNote: {
       en: 'Facade upgrade, platform resurfacing, waiting halls, lifts, and wider FOB largely completed; final finishing underway.',
       hi: 'नया स्टेशन भवन, प्लेटफॉर्म सुधार, प्रतीक्षालय, लिफ्ट और फुट ओवर ब्रिज का बड़ा हिस्सा पूरा; अंतिम फिनिशिंग जारी।',
@@ -440,7 +440,7 @@ export const PROJECTS: CivicProject[] = [
     progressPercent: 68,
     originalCompletion: 'Dec 2025',
     expectedCompletion: 'Late 2027',
-    status: 'under_construction',
+    status: 'delayed',
     statusNote: {
       en: 'Massive multi-storey heritage-themed concourse, second-entry terminal, and metro-bus integration underway at Jaipur Jn; Gandhinagar station nearing completion.',
       hi: 'जयपुर जंक्शन पर हेरिटेज शैली का नया कॉनकोर्स और दूसरा प्रवेश द्वार बन रहा है; गांधीनगर स्टेशन का काम लगभग पूरा।',
@@ -577,7 +577,7 @@ export const PROJECTS: CivicProject[] = [
     progressPercent: 74,
     originalCompletion: 'Dec 2024',
     expectedCompletion: '2027',
-    status: 'under_construction',
+    status: 'delayed',
     statusNote: {
       en: 'Phase-1 overhead tanks and distribution lines operational in several colonies; Phase-2 household connections and sewerage lines ongoing.',
       hi: 'फेज-1 की टंकियां व कई कॉलोनियों में सप्लाई चालू; फेज-2 के घरेलू कनेक्शन और सीवरेज लाइन बिछाने का काम जारी।',
@@ -645,7 +645,7 @@ export const PROJECTS: CivicProject[] = [
     progressPercent: 92,
     originalCompletion: 'Dec 2025',
     expectedCompletion: 'Early 2027',
-    status: 'completed',
+    status: 'under_construction',
     statusNote: {
       en: 'B2 Bypass traffic-free underpass and loops opened to traffic; associated drainage & junction beautification finishing up.',
       hi: 'बी-2 बाईपास का सिग्नल-फ्री अंडरपास और लूप यातायात के लिए खुल चुका है; आसपास की जल निकासी व सौंदर्यीकरण अंतिम चरण में।',
@@ -781,7 +781,7 @@ export const PROJECTS: CivicProject[] = [
     progressPercent: 62,
     originalCompletion: 'Dec 2025',
     expectedCompletion: '2027',
-    status: 'under_construction',
+    status: 'delayed',
     statusNote: {
       en: 'Sanganer is being upgraded as a major satellite terminal for south Jaipur to decongest Jaipur Junction; Phulera yard & amenities modernized.',
       hi: 'जयपुर जंक्शन पर भीड़ कम करने के लिए सांगानेर को दक्षिण जयपुर का प्रमुख टर्मिनल बनाया जा रहा है; फुलेरा स्टेशन का भी नवीनीकरण जारी।',
@@ -812,9 +812,9 @@ export const PROJECTS: CivicProject[] = [
     lokSabhaIds: ['ls-jaipur-rural', 'ls-jaipur'],
     coordinates: [26.949, 75.752],
     sanctionedCostCr: 175,
-    progressPercent: 96,
+    progressPercent: 100,
     originalCompletion: '2024',
-    expectedCompletion: 'Completed (2025–26)',
+    expectedCompletion: 'Completed (2025)',
     status: 'completed',
     statusNote: {
       en: 'Jhotwara ROB elevated corridor operational for west-north Jaipur commuters; feeder service road improvements continuing.',
