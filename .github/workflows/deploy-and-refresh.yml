@@ -1,0 +1,73 @@
+name: Auto-Refresh Civic Data & Deploy JanDarshak
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    # Runs automatically every Monday at 06:00 AM IST (00:30 UTC)
+    - cron: '30 0 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  refresh-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Run Civic Data Auto-Refresh & Integrity Audit
+        run: python3 pipeline/auto_refresh.py
+
+      - name: Commit updated refresh manifest if changed
+        run: |
+          git config user.name "jandarshak-bot"
+          git config user.email "bot@jandarshak.local"
+          if ! git diff --quiet app/public/refresh-status.json; then
+            git add app/public/refresh-status.json
+            git commit -m "chore: weekly civic data auto-refresh"
+            git push
+          fi
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies & build production bundle
+        working-directory: app
+        run: |
+          bun install --frozen-lockfile || bun install
+          bun run build
+
+      - name: Setup GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: app/dist
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: refresh-and-build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

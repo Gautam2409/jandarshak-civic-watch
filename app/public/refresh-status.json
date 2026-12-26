@@ -1,0 +1,15 @@
+{
+  "lastRefreshedIso": "2026-12-27T00:50:23+05:30",
+  "lastRefreshedDate": "2026-12-27",
+  "nextScheduledDate": "2027-01-03",
+  "schedule": "Weekly (Mondays 06:00 IST)",
+  "counts": {
+    "parliament": 16,
+    "assembly": 11,
+    "projects": 24,
+    "localWorks": 11,
+    "schemes": 40,
+    "tenders": 11
+  },
+  "auditStatus": "passed"
+}

@@ -1,0 +1,42 @@
+{
+  "_note": "JanDarshak Config-Driven District Watch Rules. Add another district block here to replicate the platform for any Indian district.",
+  "version": "2026.12",
+  "districts": {
+    "rewari": {
+      "state": "Haryana",
+      "boundary_vintage": "Haryana Revenue / ECI 2024",
+      "lok_sabha_seats": [
+        { "id": "ls-gurgaon", "name": "Gurgaon", "mp": "Rao Inderjit Singh", "is_minister": true },
+        { "id": "ls-rohtak", "name": "Rohtak", "mp": "Deepender Singh Hooda", "is_minister": false }
+      ],
+      "high_signal_keywords": [
+        "rewari", "aiims rewari", "majra bhalkhi", "bawal", "imt bawal",
+        "kosli", "dharuhera", "nh-352w", "pataudi", "kathuwas", "nahar",
+        "jatusana", "dahina", "khol", "delhi-snb", "snb rrts"
+      ],
+      "broad_keywords": [
+        "nh-48", "gurugram-jaipur", "ahirwal", "haryana", "hsvp", "hsiidc"
+      ]
+    },
+    "jaipur": {
+      "state": "Rajasthan",
+      "boundary_vintage": "Post-Dec 2024 Rajasthan Review (Jaipur Rural merged back; Kotputli-Behror retained)",
+      "lok_sabha_seats": [
+        { "id": "ls-jaipur", "name": "Jaipur", "mp": "Manju Sharma", "is_minister": false },
+        { "id": "ls-jaipur-rural", "name": "Jaipur Rural", "mp": "Rao Rajendra Singh", "is_minister": false },
+        { "id": "ls-dausa", "name": "Dausa", "mp": "Murari Lal Meena", "is_minister": false },
+        { "id": "ls-sikar", "name": "Sikar", "mp": "Amra Ram", "is_minister": false }
+      ],
+      "high_signal_keywords": [
+        "jaipur metro", "prahladpura", "todi mod", "parkota", "jaipur junction",
+        "sanganer", "malviya nagar", "jhotwara", "sitapura", "prithviraj nagar",
+        "sms hospital", "jaipur ring road", "jaipur airport", "bassi", "chaksu",
+        "jamwa ramgarh", "shahpura", "phulera", "kotputli", "pkc-ercp", "ramjal setu",
+        "isarda", "bisalpur"
+      ],
+      "broad_keywords": [
+        "jaipur", "nh-48", "rajasthan", "jda", "riico"
+      ]
+    }
+  }
+}
