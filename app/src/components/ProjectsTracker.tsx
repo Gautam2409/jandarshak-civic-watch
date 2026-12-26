@@ -561,7 +561,9 @@ export const ProjectsTracker: React.FC = () => {
             {stats.delayed}
           </p>
           <p className="text-[10px] text-[#525E6B] mt-0.5">
-            {lang === 'hi' ? 'मूल लक्ष्य से आगे खिसके कार्य' : 'Expected date later than original target'}
+            {lang === 'hi'
+              ? 'अपूर्ण कार्य जिनकी तिथि मूल लक्ष्य से आगे खिसकी'
+              : 'Incomplete works with expected date later than original target'}
           </p>
         </div>
       </div>

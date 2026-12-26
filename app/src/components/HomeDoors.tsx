@@ -123,8 +123,8 @@ export const HomeDoors: React.FC = () => {
           <div>
             <h2 className="font-editorial text-2xl sm:text-3xl font-bold text-[#18212D]">
               {lang === 'hi'
-                ? 'चार आसान रास्ते — बिना किसी सरकारी उलझन के'
-                : 'Four simple doors — no department jargon'}
+                ? 'अपने इलाके की जानकारी — बिना किसी सरकारी उलझन के'
+                : 'Explore your area — no department jargon'}
             </h2>
             {selectedLocality && (
               <p className="text-xs sm:text-sm text-[#525E6B] mt-1">
@@ -210,10 +210,10 @@ export const HomeDoors: React.FC = () => {
       <div className="rounded-2xl bg-[#F3EDE3] border border-[#D8CFC2] p-5 sm:p-6">
         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#525E6B] mb-4">
           <Info className="w-4 h-4 text-[#B54724]" />
-          <span>
+          <span className="text-xs font-bold uppercase tracking-wider text-[#525E6B]">
             {lang === 'hi'
-              ? 'दोनों जिलों की प्रशासनिक व चुनावी समझ (क्यों इलाका चुनना ज़रूरी है)'
-              : 'Why Geography Comes First — Two Districts at a Glance'}
+              ? 'दोनों जिलों की प्रशासनिक व चुनावी समझ (3 साझा NH-48/NCR संसद रिकॉर्ड दोनों में गिने जाते हैं)'
+              : 'Why Geography Comes First — Two Districts at a Glance (3 shared NH-48/NCR Parliament items count in both)'}
           </span>
         </div>
 
