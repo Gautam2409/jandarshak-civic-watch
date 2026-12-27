@@ -1,10 +1,9 @@
 import React from 'react';
 import { ArrowRight, Building2, Gift, Link2, MapPinned } from 'lucide-react';
 import { useCivic } from '../context/CivicContext';
-import { PROJECTS } from '../data/projects';
-import { SCHEMES } from '../data/schemes';
 import { formatCrore } from '../i18n/formatters';
 import { t } from '../i18n/translations';
+import { CivicProject, CivicScheme } from '../types/civic';
 
 interface RelatedLinksBarProps {
   projectIds?: string[];
@@ -12,15 +11,17 @@ interface RelatedLinksBarProps {
 }
 
 export const RelatedLinksBar: React.FC<RelatedLinksBarProps> = ({ projectIds, schemeIds }) => {
-  const { lang, jumpToProject, jumpToScheme } = useCivic();
+  const { lang, activeStatePack, allSchemesForState, jumpToProject, jumpToScheme } = useCivic();
+
+  const projects = activeStatePack?.projects ?? [];
 
   const linkedProjects = (projectIds ?? [])
-    .map((id) => PROJECTS.find((p) => p.id === id))
-    .filter(Boolean);
+    .map((id) => projects.find((p) => p.id === id))
+    .filter(Boolean) as CivicProject[];
 
   const linkedSchemes = (schemeIds ?? [])
-    .map((id) => SCHEMES.find((s) => s.id === id))
-    .filter(Boolean);
+    .map((id) => allSchemesForState.find((s) => s.id === id))
+    .filter(Boolean) as CivicScheme[];
 
   if (linkedProjects.length === 0 && linkedSchemes.length === 0) return null;
 
@@ -37,7 +38,6 @@ export const RelatedLinksBar: React.FC<RelatedLinksBarProps> = ({ projectIds, sc
 
       <div className="flex flex-wrap gap-2">
         {linkedProjects.map((proj) => {
-          if (!proj) return null;
           const cost = formatCrore(proj.revisedCostCr ?? proj.sanctionedCostCr, lang);
           return (
             <button
@@ -47,7 +47,9 @@ export const RelatedLinksBar: React.FC<RelatedLinksBarProps> = ({ projectIds, sc
             >
               <Building2 className="w-3.5 h-3.5 shrink-0 text-[#C2410C]" />
               <span>
-                {lang === 'hi' ? 'प्रोजेक्ट:' : 'Project:'} {t(proj.name, lang).split('—')[0].split('(')[0].trim()} ({cost} · {proj.progressPercent}%)
+                {lang === 'hi' ? 'प्रोजेक्ट:' : 'Project:'}{' '}
+                {t(proj.name, lang).split('—')[0].split('(')[0].trim()} ({cost} ·{' '}
+                {proj.progressPercent}%)
               </span>
               <ArrowRight className="w-3.5 h-3.5 shrink-0 group-hover:translate-x-0.5 transition-transform" />
             </button>
@@ -55,7 +57,6 @@ export const RelatedLinksBar: React.FC<RelatedLinksBarProps> = ({ projectIds, sc
         })}
 
         {linkedSchemes.map((sch) => {
-          if (!sch) return null;
           const isArea = sch.kind === 'place';
           return (
             <button

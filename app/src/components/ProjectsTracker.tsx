@@ -17,15 +17,12 @@ import {
   X,
 } from 'lucide-react';
 import { useCivic } from '../context/CivicContext';
-import { PROJECTS } from '../data/projects';
-import { DISTRICTS } from '../data/geographies';
 import { UI, t } from '../i18n/translations';
 import { computeCostOverrunPct, formatCrore } from '../i18n/formatters';
 import { matchesLocalityProject } from '../utils/localityMatch';
 import { CivicProject, ProjectFundingTier, ProjectSector, ProjectStatus } from '../types/civic';
 import { SourceBadge } from './SourceBadge';
 import { LocalWorksSection } from './LocalWorksSection';
-import { LOCAL_FUND_WORKS } from '../data/localWorks';
 
 const STATUS_STYLE: Record<ProjectStatus, { badge: string; dot: string; bar: string }> = {
   completed: {
@@ -60,10 +57,7 @@ const STATUS_STYLE: Record<ProjectStatus, { badge: string; dot: string; bar: str
   },
 };
 
-const FUNDING_TIER_META: Record<
-  ProjectFundingTier,
-  { en: string; hi: string; cls: string }
-> = {
+const FUNDING_TIER_META: Record<ProjectFundingTier, { en: string; hi: string; cls: string }> = {
   central: {
     en: 'Central Govt',
     hi: 'केंद्र सरकार',
@@ -83,12 +77,12 @@ const FUNDING_TIER_META: Record<
 
 const SECTORS: { id: 'all' | ProjectSector; label: { en: string; hi: string } }[] = [
   { id: 'all', label: { en: 'All Sectors', hi: 'सभी क्षेत्र' } },
-  { id: 'highways', label: { en: 'Highways & Flyovers', hi: 'हाईवे व फ्लाईओवर' } },
-  { id: 'rail_metro', label: { en: 'Metro & Rail', hi: 'मेट्रो व रेल' } },
+  { id: 'highways', label: { en: 'Highways & Expressways', hi: 'हाईवे व एक्सप्रेसवे' } },
+  { id: 'rail_metro', label: { en: 'Metro & Railways', hi: 'मेट्रो व रेल' } },
   { id: 'health', label: { en: 'AIIMS & Hospitals', hi: 'एम्स व अस्पताल' } },
-  { id: 'water_irrigation', label: { en: 'Water & Drainage', hi: 'पानी व निकासी' } },
-  { id: 'urban_housing', label: { en: 'HSVP / Smart City', hi: 'HSVP / स्मार्ट सिटी' } },
-  { id: 'industry_aviation', label: { en: 'Airport & Industry', hi: 'एयरपोर्ट व उद्योग' } },
+  { id: 'water_irrigation', label: { en: 'Water & Irrigation', hi: 'पेयजल व सिंचाई' } },
+  { id: 'urban_housing', label: { en: 'Urban & Smart City', hi: 'शहरी विकास व स्मार्ट सिटी' } },
+  { id: 'industry_aviation', label: { en: 'Airports & Industry', hi: 'एयरपोर्ट व उद्योग' } },
 ];
 
 const TILE_PROVIDERS = {
@@ -107,11 +101,8 @@ const TILE_PROVIDERS = {
 export const ProjectsTracker: React.FC = () => {
   const {
     lang,
-    districtFilter,
-    setDistrictFilter,
+    activeStatePack,
     selectedLocality,
-    localityScope,
-    setLocalityScope,
     projectsSubView,
     setProjectsSubView,
     spotlightProjectId,
@@ -119,6 +110,7 @@ export const ProjectsTracker: React.FC = () => {
     openShare,
   } = useCivic();
 
+  const [scopeMode, setScopeMode] = useState<'area' | 'state'>('area');
   const [sectorFilter, setSectorFilter] = useState<'all' | ProjectSector>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | ProjectStatus>('all');
   const [fundingFilter, setFundingFilter] = useState<'all' | ProjectFundingTier>('all');
@@ -127,22 +119,29 @@ export const ProjectsTracker: React.FC = () => {
   const [mapStyle, setMapStyle] = useState<'esri' | 'osm'>('esri');
   const [focusedProjectId, setFocusedProjectId] = useState<string | null>(spotlightProjectId);
 
-  // Sync deep-linked spotlight project when arriving from Parliament/Assembly/Tenders,
-  // and clear focusedProjectId whenever spotlight is cleared or locality changes.
+  const stateProjects = activeStatePack?.projects ?? [];
+  const stateLocalWorks = activeStatePack?.localWorks ?? [];
+
+  // Reset filters cleanly on area switch unless arriving via deep-linked spotlight
   useEffect(() => {
     if (spotlightProjectId) {
-      const target = PROJECTS.find((p) => p.id === spotlightProjectId);
+      const target = stateProjects.find((p) => p.id === spotlightProjectId);
       if (target) {
         setSectorFilter('all');
         setStatusFilter('all');
         setFundingFilter('all');
         setPaimanaOnly(false);
         setFocusedProjectId(spotlightProjectId);
+        return;
       }
-    } else {
-      setFocusedProjectId(null);
     }
-  }, [spotlightProjectId, selectedLocality]);
+    setScopeMode('area');
+    setSectorFilter('all');
+    setStatusFilter('all');
+    setFundingFilter('all');
+    setPaimanaOnly(false);
+    setFocusedProjectId(null);
+  }, [spotlightProjectId, selectedLocality?.id, stateProjects]);
 
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
@@ -150,34 +149,41 @@ export const ProjectsTracker: React.FC = () => {
   const markersLayerRef = useRef<L.LayerGroup | null>(null);
   const markersByIdRef = useRef<Map<string, L.Marker>>(new Map());
 
-  const filtered = useMemo(() => {
-    return PROJECTS.filter((p) => {
-      if (selectedLocality && localityScope === 'locality' && districtFilter === selectedLocality.districtId) {
-        if (!matchesLocalityProject(p, selectedLocality)) return false;
-      } else if (districtFilter !== 'all' && p.districtId !== districtFilter) {
-        return false;
-      }
-      if (sectorFilter !== 'all' && p.sector !== sectorFilter) return false;
-      if (statusFilter !== 'all' && p.status !== statusFilter) return false;
-      if (fundingFilter !== 'all' && p.fundingTier !== fundingFilter) return false;
-      if (paimanaOnly && !p.paimanaTracked) return false;
-      return true;
-    }).sort((a, b) => (b.revisedCostCr ?? b.sanctionedCostCr) - (a.revisedCostCr ?? a.sanctionedCostCr));
-  }, [districtFilter, selectedLocality, localityScope, sectorFilter, statusFilter, fundingFilter, paimanaOnly]);
+  const exactAreaProjects = useMemo(() => {
+    if (!selectedLocality) return stateProjects;
+    return stateProjects.filter((p) => matchesLocalityProject(p, selectedLocality));
+  }, [stateProjects, selectedLocality]);
 
-  // When a user clicks a pin on the map or arrives from a linked Parliament/Assembly chip,
-  // filter the list below to that exact project without corrupting the user's district filter.
+  const isStatewideFallback = scopeMode === 'area' && exactAreaProjects.length === 0;
+
+  const baseGeoProjects = useMemo(() => {
+    if (scopeMode === 'state' || exactAreaProjects.length === 0) return stateProjects;
+    return exactAreaProjects;
+  }, [scopeMode, exactAreaProjects, stateProjects]);
+
+  const filtered = useMemo(() => {
+    return baseGeoProjects
+      .filter((p) => {
+        if (sectorFilter !== 'all' && p.sector !== sectorFilter) return false;
+        if (statusFilter !== 'all' && p.status !== statusFilter) return false;
+        if (fundingFilter !== 'all' && p.fundingTier !== fundingFilter) return false;
+        if (paimanaOnly && !p.paimanaTracked) return false;
+        return true;
+      })
+      .sort((a, b) => (b.revisedCostCr ?? b.sanctionedCostCr) - (a.revisedCostCr ?? a.sanctionedCostCr));
+  }, [baseGeoProjects, sectorFilter, statusFilter, fundingFilter, paimanaOnly]);
+
   const displayedProjects = useMemo(() => {
     if (!focusedProjectId) return filtered;
     const matchInFiltered = filtered.filter((p) => p.id === focusedProjectId);
     if (matchInFiltered.length > 0) return matchInFiltered;
-    const matchGlobal = PROJECTS.filter((p) => p.id === focusedProjectId);
-    return matchGlobal.length > 0 ? matchGlobal : filtered;
-  }, [filtered, focusedProjectId]);
+    const matchState = stateProjects.filter((p) => p.id === focusedProjectId);
+    return matchState.length > 0 ? matchState : filtered;
+  }, [filtered, focusedProjectId, stateProjects]);
 
   const focusedProject = useMemo(
-    () => (focusedProjectId ? PROJECTS.find((p) => p.id === focusedProjectId) ?? null : null),
-    [focusedProjectId]
+    () => (focusedProjectId ? stateProjects.find((p) => p.id === focusedProjectId) ?? null : null),
+    [focusedProjectId, stateProjects]
   );
 
   const stats = useMemo(() => {
@@ -197,11 +203,11 @@ export const ProjectsTracker: React.FC = () => {
 
   // Initialize Leaflet Map whenever Major Infrastructure view is active
   useEffect(() => {
-    if (projectsSubView !== 'major') return;
+    if (projectsSubView !== 'major' || !activeStatePack) return;
     if (!mapContainerRef.current || mapInstanceRef.current) return;
     const map = L.map(mapContainerRef.current, {
-      center: [27.55, 76.2],
-      zoom: 8,
+      center: activeStatePack.center,
+      zoom: activeStatePack.defaultZoom,
       scrollWheelZoom: false,
     });
     const initialTile = L.tileLayer(TILE_PROVIDERS.esri.url, {
@@ -213,7 +219,6 @@ export const ProjectsTracker: React.FC = () => {
     markersLayerRef.current = L.layerGroup().addTo(map);
     mapInstanceRef.current = map;
 
-    // Ensure tiles render crisp even right after tab switch
     setTimeout(() => map.invalidateSize(), 120);
 
     return () => {
@@ -222,7 +227,7 @@ export const ProjectsTracker: React.FC = () => {
       tileLayerRef.current = null;
       markersLayerRef.current = null;
     };
-  }, [projectsSubView]);
+  }, [projectsSubView, activeStatePack]);
 
   // Swap base map layer when user toggles Street Map / Clean Atlas
   useEffect(() => {
@@ -242,7 +247,7 @@ export const ProjectsTracker: React.FC = () => {
   useEffect(() => {
     const map = mapInstanceRef.current;
     const layer = markersLayerRef.current;
-    if (!map || !layer) return;
+    if (!map || !layer || !activeStatePack) return;
 
     layer.clearLayers();
     markersByIdRef.current.clear();
@@ -261,7 +266,6 @@ export const ProjectsTracker: React.FC = () => {
       });
 
     filtered.forEach((proj, idx) => {
-      // Slight deterministic spread when multiple projects sit in the exact same neighborhood
       const latOffset = ((idx % 3) - 1) * 0.0022;
       const lngOffset = (Math.floor(idx / 3) % 3 - 1) * 0.0022;
       const pinCoords: [number, number] = [
@@ -310,12 +314,14 @@ export const ProjectsTracker: React.FC = () => {
     });
 
     if (coords.length > 0) {
-      map.fitBounds(L.latLngBounds(coords), { padding: [36, 36], maxZoom: 12 });
-    } else if (districtFilter !== 'all') {
-      const dist = DISTRICTS[districtFilter];
-      map.flyTo(dist.center, dist.defaultZoom, { duration: 0.7 });
+      map.fitBounds(L.latLngBounds(coords), { padding: [36, 36], maxZoom: 11 });
+    } else if (selectedLocality && activeStatePack.districts[selectedLocality.districtId]) {
+      const dist = activeStatePack.districts[selectedLocality.districtId];
+      map.flyTo(dist.center, dist.defaultZoom, { duration: 0.6 });
+    } else {
+      map.flyTo(activeStatePack.center, activeStatePack.defaultZoom, { duration: 0.6 });
     }
-  }, [filtered, lang, districtFilter, projectsSubView]);
+  }, [filtered, lang, projectsSubView, activeStatePack, selectedLocality]);
 
   // Style & open popup for the selected marker cleanly without destroying layers
   useEffect(() => {
@@ -323,7 +329,7 @@ export const ProjectsTracker: React.FC = () => {
     if (!map) return;
 
     markersByIdRef.current.forEach((marker, id) => {
-      const proj = PROJECTS.find((p) => p.id === id);
+      const proj = stateProjects.find((p) => p.id === id);
       if (!proj) return;
       const color = STATUS_STYLE[proj.status].dot;
       const active = id === focusedProjectId;
@@ -350,7 +356,9 @@ export const ProjectsTracker: React.FC = () => {
     } else {
       map.closePopup();
     }
-  }, [focusedProjectId]);
+  }, [focusedProjectId, stateProjects]);
+
+  if (!selectedLocality || !activeStatePack) return null;
 
   const handleLocateOnMap = (proj: CivicProject) => {
     setFocusedProjectId(proj.id);
@@ -368,9 +376,11 @@ export const ProjectsTracker: React.FC = () => {
         UI.projects.impactLabel,
         lang
       )}: ${t(proj.whatChangesForYou, lang)}`,
-      pathQuery: `lang=${lang}&tab=projects${selectedLocality ? `&area=${selectedLocality.id}` : ''}`,
+      pathQuery: `lang=${lang}&tab=projects&area=${selectedLocality.id}`,
     });
   };
+
+  const stateGrievance = activeStatePack.grievances[0];
 
   return (
     <div className="space-y-6">
@@ -379,7 +389,11 @@ export const ProjectsTracker: React.FC = () => {
         <div>
           <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#B54724]">
             <Building2 className="w-4 h-4" />
-            <span>{lang === 'hi' ? 'द्वार 2 · विकास परियोजनाएं' : 'Door 2 · Infrastructure & Public Works'}</span>
+            <span>
+              {lang === 'hi'
+                ? `विकास परियोजनाएं · ${t(activeStatePack.stateName, lang)}`
+                : `Infrastructure & Public Works · ${t(activeStatePack.stateName, lang)}`}
+            </span>
           </div>
           <h1 className="font-editorial text-3xl sm:text-4xl font-bold text-[#18212D] mt-1">
             {t(UI.projects.title, lang)}
@@ -411,49 +425,65 @@ export const ProjectsTracker: React.FC = () => {
         </div>
       </div>
 
-      {/* Active Locality Scope Banner */}
-      {selectedLocality && districtFilter === selectedLocality.districtId && (
-        <div className="rounded-xl bg-[#F9EAE4]/80 border border-[#EBC7B8] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs sm:text-sm">
-          <div className="flex items-center gap-2 text-[#8C3317] font-medium">
-            <MapPin className="w-4 h-4 shrink-0" />
-            <span>
-              {localityScope === 'locality'
-                ? lang === 'hi'
-                  ? `फ़िल्टर सक्रिय: ${t(selectedLocality.assemblyName, lang)} व ${t(selectedLocality.lokSabhaName, lang)} से जुड़े प्रोजेक्ट्स (शहर व हाईवे कॉरिडोर सहित)`
-                  : `Constituency filter: projects touching ${t(selectedLocality.assemblyName, lang)} / ${t(selectedLocality.lokSabhaName, lang)} (includes city-wide & corridor works)`
-                : lang === 'hi'
-                ? `पूरे जिले के सभी प्रोजेक्ट्स दिखाए जा रहे हैं`
-                : `Showing all projects across the full district`}
-            </span>
-          </div>
-          <div className="inline-flex items-center bg-white p-0.5 rounded-lg border border-[#EBC7B8] self-start sm:self-auto">
-            <button
-              onClick={() => {
-                setFocusedProjectId(null);
-                setLocalityScope('locality');
-              }}
-              className={`px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer transition-colors ${
-                localityScope === 'locality' ? 'bg-[#B54724] text-white' : 'text-[#525E6B]'
-              }`}
-            >
-              {lang === 'hi' ? 'मेरा क्षेत्र / सीट' : 'My Constituency'}
-            </button>
-            <button
-              onClick={() => {
-                setFocusedProjectId(null);
-                setLocalityScope('district');
-              }}
-              className={`px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer transition-colors ${
-                localityScope === 'district' ? 'bg-[#B54724] text-white' : 'text-[#525E6B]'
-              }`}
-            >
-              {lang === 'hi' ? 'पूरा जिला' : 'Full District'}
-            </button>
-          </div>
+      {/* Active Area Scope Banner */}
+      <div className="rounded-xl bg-[#F9EAE4]/80 border border-[#EBC7B8] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs sm:text-sm">
+        <div className="flex items-center gap-2 text-[#8C3317] font-medium">
+          <MapPin className="w-4 h-4 shrink-0" />
+          <span>
+            {isStatewideFallback
+              ? lang === 'hi'
+                ? `${t(selectedLocality.name, lang)} के लिए अलग ₹150+ करोड़ प्रोजेक्ट सूचीबद्ध नहीं है — ${t(
+                    activeStatePack.stateName,
+                    lang
+                  )} के प्रमुख कॉरिडोर व राज्य प्रोजेक्ट्स दिखाए जा रहे हैं`
+                : `No ₹150+ Cr project is mapped exclusively to ${t(
+                    selectedLocality.name,
+                    lang
+                  )} yet — showing major tracked infrastructure across ${t(
+                    activeStatePack.stateName,
+                    lang
+                  )}`
+              : scopeMode === 'area'
+              ? lang === 'hi'
+                ? `फ़िल्टर सक्रिय: ${t(selectedLocality.name, lang)} व संबंधित कॉरिडोर के प्रोजेक्ट्स`
+                : `Constituency & corridor filter: projects serving ${t(selectedLocality.name, lang)}`
+              : lang === 'hi'
+              ? `पूरे ${t(activeStatePack.stateName, lang)} के सभी ट्रैक किए गए प्रोजेक्ट्स`
+              : `Showing all tracked flagship projects across ${t(activeStatePack.stateName, lang)}`}
+          </span>
         </div>
-      )}
+        {exactAreaProjects.length > 0 && exactAreaProjects.length < stateProjects.length && (
+          <div className="inline-flex items-center bg-white p-0.5 rounded-lg border border-[#EBC7B8] self-start sm:self-auto shrink-0">
+            <button
+              onClick={() => {
+                setFocusedProjectId(null);
+                setScopeMode('area');
+              }}
+              className={`px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer transition-colors ${
+                scopeMode === 'area' ? 'bg-[#B54724] text-white' : 'text-[#525E6B]'
+              }`}
+            >
+              {lang === 'hi' ? 'मेरा क्षेत्र' : 'My Area'} ({exactAreaProjects.length})
+            </button>
+            <button
+              onClick={() => {
+                setFocusedProjectId(null);
+                setScopeMode('state');
+              }}
+              className={`px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer transition-colors ${
+                scopeMode === 'state' ? 'bg-[#B54724] text-white' : 'text-[#525E6B]'
+              }`}
+            >
+              {lang === 'hi'
+                ? `पूरा ${t(activeStatePack.stateName, lang)}`
+                : `All ${t(activeStatePack.stateName, lang)}`}{' '}
+              ({stateProjects.length})
+            </button>
+          </div>
+        )}
+      </div>
 
-      {/* BIG 2-CARD VISUAL SWITCHER: Major Infrastructure vs Neighborhood MP/MLA Fund Works */}
+      {/* 2-CARD VISUAL SWITCHER: Major Infrastructure vs Neighborhood MP/MLA Fund Works */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         <button
           onClick={() => setProjectsSubView('major')}
@@ -465,17 +495,23 @@ export const ProjectsTracker: React.FC = () => {
         >
           <div>
             <div className="flex items-center gap-2">
-              <Building2 className={`w-4 h-4 ${projectsSubView === 'major' ? 'text-[#FDBA74]' : 'text-[#C2410C]'}`} />
+              <Building2
+                className={`w-4 h-4 ${projectsSubView === 'major' ? 'text-[#FDBA74]' : 'text-[#C2410C]'}`}
+              />
               <span className="text-sm sm:text-base font-bold">
                 {lang === 'hi'
                   ? 'बड़ी विकास परियोजनाएं और नक्शा'
                   : 'Major Infrastructure & Interactive Map'}
               </span>
             </div>
-            <p className={`text-xs mt-1 ${projectsSubView === 'major' ? 'text-[#CBD5E1]' : 'text-[#475569]'}`}>
+            <p
+              className={`text-xs mt-1 ${
+                projectsSubView === 'major' ? 'text-[#CBD5E1]' : 'text-[#475569]'
+              }`}
+            >
               {lang === 'hi'
-                ? 'हाईवे (NHAI), मेट्रो, एम्स, रेलवे, HSVP, JDA व पेयजल'
-                : 'Highways (NHAI), Metro, AIIMS, Railways, HSVP, JDA & Water'}
+                ? 'हाईवे (NHAI), मेट्रो, एम्स, रेलवे, एयरपोर्ट व पेयजल कॉरिडोर'
+                : 'Highways (NHAI), Metro, AIIMS, Railways, Airports & Water'}
             </p>
           </div>
           <span
@@ -483,7 +519,7 @@ export const ProjectsTracker: React.FC = () => {
               projectsSubView === 'major' ? 'bg-white/20 text-white' : 'bg-[#F1F5F9] text-[#0F172A]'
             }`}
           >
-            {PROJECTS.length}
+            {baseGeoProjects.length}
           </span>
         </button>
 
@@ -497,25 +533,35 @@ export const ProjectsTracker: React.FC = () => {
         >
           <div>
             <div className="flex items-center gap-2">
-              <Sparkles className={`w-4 h-4 ${projectsSubView === 'local_funds' ? 'text-[#A7F3D0]' : 'text-[#047857]'}`} />
+              <Sparkles
+                className={`w-4 h-4 ${
+                  projectsSubView === 'local_funds' ? 'text-[#A7F3D0]' : 'text-[#047857]'
+                }`}
+              />
               <span className="text-sm sm:text-base font-bold">
                 {lang === 'hi'
-                  ? 'सांसद / विधायक निधि के मोहल्ला काम'
-                  : 'Neighborhood MP & MLA Fund Works'}
+                  ? 'सांसद निधि (MPLADS eSakshi) व स्थानीय कार्य'
+                  : 'MP/MLA Constituency Fund Works (eSakshi)'}
               </span>
             </div>
-            <p className={`text-xs mt-1 ${projectsSubView === 'local_funds' ? 'text-[#D1FAE5]' : 'text-[#475569]'}`}>
+            <p
+              className={`text-xs mt-1 ${
+                projectsSubView === 'local_funds' ? 'text-[#D1FAE5]' : 'text-[#475569]'
+              }`}
+            >
               {lang === 'hi'
-                ? 'सोलर लाइट, ई-लाइब्रेरी, आरओ प्याऊ, पार्क जिम व गली निर्माण (₹5–₹55 लाख)'
-                : 'Streetlights, libraries, RO water, open gyms & colony lanes (₹5–₹55L)'}
+                ? '₹5 करोड़/वर्ष सांसद निधि ट्रैकर, गली निर्माण, सोलर लाइट व स्कूल सुविधाएं'
+                : '₹5 Cr/yr MP local fund tracker, neighborhood roads, lights & school works'}
             </p>
           </div>
           <span
             className={`text-xs font-extrabold px-2.5 py-1 rounded-full shrink-0 ${
-              projectsSubView === 'local_funds' ? 'bg-white/20 text-white' : 'bg-[#ECFDF5] text-[#047857]'
+              projectsSubView === 'local_funds'
+                ? 'bg-white/20 text-white'
+                : 'bg-[#ECFDF5] text-[#047857]'
             }`}
           >
-            {LOCAL_FUND_WORKS.length}
+            {stateLocalWorks.length > 0 ? stateLocalWorks.length : 'eSakshi'}
           </span>
         </button>
       </div>
@@ -524,465 +570,436 @@ export const ProjectsTracker: React.FC = () => {
         <LocalWorksSection />
       ) : (
         <>
-      {/* KPI Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="bg-white rounded-xl border border-[#D8CFC2] p-4">
-          <p className="text-xs text-[#525E6B] font-medium">
-            {lang === 'hi' ? 'कुल ट्रैक परियोजनाएं' : 'Tracked Projects'}
-          </p>
-          <p className="font-editorial text-2xl sm:text-3xl font-bold text-[#18212D] mt-1">
-            {filtered.length}
-          </p>
-        </div>
-        <div className="bg-white rounded-xl border border-[#D8CFC2] p-4">
-          <p className="text-xs text-[#525E6B] font-medium">
-            {lang === 'hi' ? 'कुल लागत (कॉरिडोर सहित)' : 'Combined Cost (incl. corridors)'}
-          </p>
-          <p className="font-editorial text-2xl sm:text-3xl font-bold text-[#18212D] mt-1">
-            {formatCrore(stats.totalCost, lang)}
-          </p>
-          <p className="text-[10px] text-[#525E6B] mt-0.5">
-            {lang === 'hi' ? 'इसमें बड़े हाईवे/मेट्रो कॉरिडोर शामिल हैं' : 'Includes full multi-district corridor budgets'}
-          </p>
-        </div>
-        <div className="bg-white rounded-xl border border-[#D8CFC2] p-4">
-          <p className="text-xs text-[#525E6B] font-medium">
-            {lang === 'hi' ? 'औसत भौतिक प्रगति' : 'Avg. Physical Progress'}
-          </p>
-          <p className="font-editorial text-2xl sm:text-3xl font-bold text-[#214A70] mt-1">
-            {stats.avgProgress}%
-          </p>
-        </div>
-        <div className="bg-white rounded-xl border border-[#D8CFC2] p-4">
-          <p className="text-xs text-[#525E6B] font-medium">
-            {lang === 'hi' ? 'संशोधित / बढ़ी समय-सीमा' : 'Revised / Extended Timeline'}
-          </p>
-          <p className="font-editorial text-2xl sm:text-3xl font-bold text-[#9F2E2E] mt-1">
-            {stats.delayed}
-          </p>
-          <p className="text-[10px] text-[#525E6B] mt-0.5">
-            {lang === 'hi'
-              ? 'अपूर्ण कार्य जिनकी तिथि मूल लक्ष्य से आगे खिसकी'
-              : 'Incomplete works with expected date later than original target'}
-          </p>
-        </div>
-      </div>
-
-      {/* Interactive Map */}
-      <div className="bg-white rounded-2xl border border-[#D8CFC2] overflow-hidden shadow-xs">
-        <div className="px-4 py-3 bg-[#FAF7F2] border-b border-[#EAE2D6] flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-sm font-bold text-[#18212D] flex items-center gap-1.5">
-              <MapPin className="w-4 h-4 text-[#B54724]" />
-              <span>{t(UI.projects.mapTitle, lang)}</span>
-            </h2>
-            <p className="text-xs text-[#525E6B]">{t(UI.projects.mapHint, lang)}</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            {/* Map Legend */}
-            <div className="flex flex-wrap items-center gap-3 text-[11px] font-medium text-[#525E6B]">
-              <span className="inline-flex items-center gap-1">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#1E6B52]" />
-                {t(UI.projects.statusLabels.completed, lang)}
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#214A70]" />
-                {t(UI.projects.statusLabels.under_construction, lang)}
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#9F2E2E]" />
-                {t(UI.projects.statusLabels.delayed, lang)}
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#A66316]" />
-                {t(UI.projects.statusLabels.approved, lang)}
-              </span>
+          {/* KPI Strip */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="bg-white rounded-xl border border-[#D8CFC2] p-4">
+              <p className="text-xs text-[#525E6B] font-medium">
+                {lang === 'hi' ? 'कुल ट्रैक परियोजनाएं' : 'Tracked Projects'}
+              </p>
+              <p className="font-editorial text-2xl sm:text-3xl font-bold text-[#18212D] mt-1">
+                {filtered.length}
+              </p>
             </div>
-            {/* Map Base Style Switcher */}
-            <button
-              onClick={() => setMapStyle((s) => (s === 'osm' ? 'esri' : 'osm'))}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-[#D8CFC2] text-[11px] font-semibold text-[#18212D] hover:border-[#B54724] cursor-pointer"
-              title="Switch map style"
-            >
-              <Layers className="w-3.5 h-3.5 text-[#525E6B]" />
-              <span>{t(TILE_PROVIDERS[mapStyle].label, lang)}</span>
-            </button>
-          </div>
-        </div>
-        <div ref={mapContainerRef} className="w-full h-[270px] sm:h-[380px]" />
-      </div>
-
-      {/* Filters */}
-      <div className="bg-white rounded-2xl border border-[#D8CFC2] p-4 space-y-3 shadow-xs">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          {/* District Switch */}
-          <div className="flex items-center gap-1 bg-[#FAF7F2] p-1 rounded-xl border border-[#D8CFC2]">
-            {(['all', 'rewari', 'jaipur'] as const).map((d) => (
-              <button
-                key={d}
-                onClick={() => {
-                  setFocusedProjectId(null);
-                  setDistrictFilter(d);
-                }}
-                className={`py-1.5 px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                  districtFilter === d
-                    ? 'bg-[#18212D] text-white'
-                    : 'text-[#525E6B] hover:text-[#18212D]'
-                }`}
-              >
-                {d === 'all'
-                  ? t(UI.parliament.allDistricts, lang)
-                  : d === 'rewari'
-                  ? lang === 'hi'
-                    ? 'रेवाड़ी'
-                    : 'Rewari'
-                  : lang === 'hi'
-                  ? 'जयपुर'
-                  : 'Jaipur'}
-              </button>
-            ))}
+            <div className="bg-white rounded-xl border border-[#D8CFC2] p-4">
+              <p className="text-xs text-[#525E6B] font-medium">
+                {lang === 'hi' ? 'कुल स्वीकृत लागत (कॉरिडोर सहित)' : 'Combined Cost (incl. corridors)'}
+              </p>
+              <p className="font-editorial text-2xl sm:text-3xl font-bold text-[#18212D] mt-1">
+                {formatCrore(stats.totalCost, lang)}
+              </p>
+              <p className="text-[10px] text-[#525E6B] mt-0.5">
+                {lang === 'hi'
+                  ? 'इसमें बहु-जिला कॉरिडोर का पूर्ण बजट शामिल है'
+                  : 'Includes full multi-district corridor budgets'}
+              </p>
+            </div>
+            <div className="bg-white rounded-xl border border-[#D8CFC2] p-4">
+              <p className="text-xs text-[#525E6B] font-medium">
+                {lang === 'hi' ? 'औसत भौतिक प्रगति' : 'Avg. Physical Progress'}
+              </p>
+              <p className="font-editorial text-2xl sm:text-3xl font-bold text-[#214A70] mt-1">
+                {stats.avgProgress}%
+              </p>
+            </div>
+            <div className="bg-white rounded-xl border border-[#D8CFC2] p-4">
+              <p className="text-xs text-[#525E6B] font-medium">
+                {lang === 'hi' ? 'संशोधित / बढ़ी समय-सीमा' : 'Revised / Extended Timeline'}
+              </p>
+              <p className="font-editorial text-2xl sm:text-3xl font-bold text-[#9F2E2E] mt-1">
+                {stats.delayed}
+              </p>
+              <p className="text-[10px] text-[#525E6B] mt-0.5">
+                {lang === 'hi'
+                  ? 'अपूर्ण कार्य जिनकी तिथि मूल लक्ष्य से आगे खिसकी'
+                  : 'Incomplete works with expected date later than original target'}
+              </p>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {/* Central / State / Joint Filter — scrollable rail on narrow phones */}
-            <div className="flex items-center gap-1 bg-[#FAF7F2] p-1 rounded-xl border border-[#D8CFC2] overflow-x-auto no-scrollbar max-w-full">
-              {(['all', 'central', 'state', 'joint'] as const).map((tier) => (
+          {/* Interactive Map */}
+          <div className="bg-white rounded-2xl border border-[#D8CFC2] overflow-hidden shadow-xs">
+            <div className="px-4 py-3 bg-[#FAF7F2] border-b border-[#EAE2D6] flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-bold text-[#18212D] flex items-center gap-1.5">
+                  <MapPin className="w-4 h-4 text-[#B54724]" />
+                  <span>{t(UI.projects.mapTitle, lang)}</span>
+                </h2>
+                <p className="text-xs text-[#525E6B]">{t(UI.projects.mapHint, lang)}</p>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3 text-[11px] font-medium text-[#525E6B]">
+                  <span className="inline-flex items-center gap-1">
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#1E6B52]" />
+                    {t(UI.projects.statusLabels.completed, lang)}
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#214A70]" />
+                    {t(UI.projects.statusLabels.under_construction, lang)}
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#9F2E2E]" />
+                    {t(UI.projects.statusLabels.delayed, lang)}
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#A66316]" />
+                    {t(UI.projects.statusLabels.approved, lang)}
+                  </span>
+                </div>
                 <button
-                  key={tier}
+                  onClick={() => setMapStyle((s) => (s === 'osm' ? 'esri' : 'osm'))}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-[#D8CFC2] text-[11px] font-semibold text-[#18212D] hover:border-[#B54724] cursor-pointer"
+                  title="Switch map style"
+                >
+                  <Layers className="w-3.5 h-3.5 text-[#525E6B]" />
+                  <span>{t(TILE_PROVIDERS[mapStyle].label, lang)}</span>
+                </button>
+              </div>
+            </div>
+            <div ref={mapContainerRef} className="w-full h-[270px] sm:h-[380px]" />
+          </div>
+
+          {/* Filters */}
+          <div className="bg-white rounded-2xl border border-[#D8CFC2] p-4 space-y-3 shadow-xs">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-1 bg-[#FAF7F2] p-1 rounded-xl border border-[#D8CFC2] overflow-x-auto no-scrollbar max-w-full">
+                {(['all', 'central', 'state', 'joint'] as const).map((tier) => (
+                  <button
+                    key={tier}
+                    onClick={() => {
+                      setFocusedProjectId(null);
+                      setFundingFilter(tier);
+                    }}
+                    className={`py-1.5 sm:py-1 px-2.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer shrink-0 ${
+                      fundingFilter === tier
+                        ? 'bg-[#214A70] text-white'
+                        : 'text-[#525E6B] hover:text-[#18212D]'
+                    }`}
+                  >
+                    {tier === 'all'
+                      ? lang === 'hi'
+                        ? 'सभी सरकार स्तर'
+                        : 'All Govt Levels'
+                      : t(FUNDING_TIER_META[tier], lang)}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={statusFilter}
+                  onChange={(e) => {
+                    setFocusedProjectId(null);
+                    setStatusFilter(e.target.value as 'all' | ProjectStatus);
+                  }}
+                  aria-label="Filter by status"
+                  className="py-1.5 px-3 rounded-xl bg-[#FAF7F2] border border-[#D8CFC2] text-xs font-semibold text-[#18212D]"
+                >
+                  <option value="all">{lang === 'hi' ? 'सभी स्थितियां' : 'All Statuses'}</option>
+                  {(['under_construction', 'delayed', 'completed', 'approved', 'tendered'] as const).map(
+                    (st) => (
+                      <option key={st} value={st}>
+                        {t(UI.projects.statusLabels[st], lang)}
+                      </option>
+                    )
+                  )}
+                </select>
+
+                <button
                   onClick={() => {
                     setFocusedProjectId(null);
-                    setFundingFilter(tier);
+                    setPaimanaOnly((v) => !v);
                   }}
-                  className={`py-1.5 sm:py-1 px-2.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer shrink-0 ${
-                    fundingFilter === tier
-                      ? 'bg-[#214A70] text-white'
-                      : 'text-[#525E6B] hover:text-[#18212D]'
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
+                    paimanaOnly
+                      ? 'bg-[#214A70] text-white border-[#214A70]'
+                      : 'bg-[#FAF7F2] text-[#18212D] border-[#D8CFC2]'
                   }`}
                 >
-                  {tier === 'all'
-                    ? lang === 'hi'
-                      ? 'सभी स्तर'
-                      : 'All Govts'
-                    : t(FUNDING_TIER_META[tier], lang)}
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  <span>{t(UI.projects.paimanaBadge, lang)}</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+              {SECTORS.map((sec) => (
+                <button
+                  key={sec.id}
+                  onClick={() => {
+                    setFocusedProjectId(null);
+                    setSectorFilter(sec.id);
+                  }}
+                  className={`px-3 py-1 rounded-full text-xs font-medium border shrink-0 transition-colors cursor-pointer ${
+                    sectorFilter === sec.id
+                      ? 'bg-[#B54724] text-white border-[#B54724]'
+                      : 'bg-[#FAF7F2] text-[#18212D] border-[#D8CFC2] hover:border-[#B54724]'
+                  }`}
+                >
+                  {t(sec.label, lang)}
                 </button>
               ))}
             </div>
-
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as 'all' | ProjectStatus)}
-              aria-label="Filter by status"
-              className="py-1.5 px-3 rounded-xl bg-[#FAF7F2] border border-[#D8CFC2] text-xs font-semibold text-[#18212D]"
-            >
-              <option value="all">{lang === 'hi' ? 'सभी स्थितियां' : 'All Statuses'}</option>
-              {(['under_construction', 'delayed', 'completed', 'approved', 'tendered'] as const).map(
-                (st) => (
-                  <option key={st} value={st}>
-                    {t(UI.projects.statusLabels[st], lang)}
-                  </option>
-                )
-              )}
-            </select>
-
-            <button
-              onClick={() => setPaimanaOnly((v) => !v)}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
-                paimanaOnly
-                  ? 'bg-[#214A70] text-white border-[#214A70]'
-                  : 'bg-[#FAF7F2] text-[#18212D] border-[#D8CFC2]'
-              }`}
-            >
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>{t(UI.projects.paimanaBadge, lang)}</span>
-            </button>
           </div>
-        </div>
 
-        {/* Sector Chips */}
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
-          {SECTORS.map((sec) => (
-            <button
-              key={sec.id}
-              onClick={() => setSectorFilter(sec.id)}
-              className={`px-3 py-1 rounded-full text-xs font-medium border shrink-0 transition-colors cursor-pointer ${
-                sectorFilter === sec.id
-                  ? 'bg-[#B54724] text-white border-[#B54724]'
-                  : 'bg-[#FAF7F2] text-[#18212D] border-[#D8CFC2] hover:border-[#B54724]'
-              }`}
-            >
-              {t(sec.label, lang)}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Active Map-Pin Filter Banner */}
-      {focusedProject && (
-        <div className="rounded-xl bg-[#18212D] text-white px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm shadow-sm">
-          <div className="flex items-center gap-2">
-            <MapPin className="w-4 h-4 text-[#F2B8A2] shrink-0" />
-            <span>
-              <strong>{lang === 'hi' ? 'नक्शे से चयनित परियोजना:' : 'Filtered by map pin:'}</strong>{' '}
-              {t(focusedProject.name, lang)}
-            </span>
-          </div>
-          <button
-            onClick={() => {
-              setFocusedProjectId(null);
-              setSpotlightProjectId(null);
-            }}
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold cursor-pointer"
-          >
-            <X className="w-3.5 h-3.5" />
-            <span>
-              {lang === 'hi'
-                ? `सभी ${filtered.length} परियोजनाएं दिखाएं`
-                : `Show all ${filtered.length} projects`}
-            </span>
-          </button>
-        </div>
-      )}
-
-      {/* CARDS OR TABLE */}
-      {viewMode === 'cards' ? (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          {displayedProjects.map((proj) => {
-            const stStyle = STATUS_STYLE[proj.status];
-            const tierMeta = FUNDING_TIER_META[proj.fundingTier];
-            const overrunPct = computeCostOverrunPct(proj.sanctionedCostCr, proj.revisedCostCr);
-            const isNearSelectedArea =
-              selectedLocality && proj.assemblyIds?.includes(selectedLocality.assemblyId);
-
-            return (
-              <article
-                key={proj.id}
-                className={`bg-white rounded-2xl border p-5 shadow-xs flex flex-col justify-between transition-all ${
-                  focusedProjectId === proj.id
-                    ? 'border-[#B54724] ring-2 ring-[#B54724]/20'
-                    : isNearSelectedArea
-                    ? 'border-[#18212D]'
-                    : 'border-[#D8CFC2]'
-                }`}
+          {/* Active Map-Pin Filter Banner */}
+          {focusedProject && (
+            <div className="rounded-xl bg-[#18212D] text-white px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm shadow-sm">
+              <div className="flex items-center gap-2">
+                <MapPin className="w-4 h-4 text-[#F2B8A2] shrink-0" />
+                <span>
+                  <strong>
+                    {lang === 'hi' ? 'नक्शे से चयनित परियोजना:' : 'Filtered by map pin:'}
+                  </strong>{' '}
+                  {t(focusedProject.name, lang)}
+                </span>
+              </div>
+              <button
+                onClick={() => {
+                  setFocusedProjectId(null);
+                  setSpotlightProjectId(null);
+                }}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold cursor-pointer"
               >
-                <div>
-                  {/* Top Badges */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span
-                        className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${tierMeta.cls}`}
-                      >
-                        {t(tierMeta, lang)}
-                      </span>
-                      <span
-                        className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${stStyle.badge}`}
-                      >
-                        {t(UI.projects.statusLabels[proj.status], lang)}
-                      </span>
-                      <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#F3EDE3] text-[#18212D]">
-                        {proj.agency}
-                      </span>
-                      {proj.paimanaTracked && (
-                        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#E8F0F8] text-[#214A70]">
-                          PAIMANA
-                        </span>
-                      )}
-                    </div>
+                <X className="w-3.5 h-3.5" />
+                <span>
+                  {lang === 'hi'
+                    ? `सभी ${filtered.length} परियोजनाएं दिखाएं`
+                    : `Show all ${filtered.length} projects`}
+                </span>
+              </button>
+            </div>
+          )}
 
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        onClick={() => handleLocateOnMap(proj)}
-                        title={lang === 'hi' ? 'नक्शे पर देखें' : 'Show on map'}
-                        className="p-1.5 rounded-lg bg-[#FAF7F2] hover:bg-[#F3EDE3] border border-[#D8CFC2] text-[#18212D] cursor-pointer"
-                      >
-                        <Navigation className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        onClick={() => handleShareProject(proj)}
-                        title={lang === 'hi' ? 'साझा करें' : 'Share'}
-                        className="p-1.5 rounded-lg bg-[#FAF7F2] hover:bg-[#F3EDE3] border border-[#D8CFC2] text-[#18212D] cursor-pointer"
-                      >
-                        <Share2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
+          {/* CARDS OR TABLE */}
+          {viewMode === 'cards' ? (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              {displayedProjects.map((proj) => {
+                const stStyle = STATUS_STYLE[proj.status];
+                const tierMeta = FUNDING_TIER_META[proj.fundingTier];
+                const overrunPct = computeCostOverrunPct(proj.sanctionedCostCr, proj.revisedCostCr);
+                const isDirectConstituencyHit = matchesLocalityProject(proj, selectedLocality);
+                const isNhai = proj.agency.includes('NHAI') || proj.agency.includes('MoRTH');
 
-                  {/* Title & Geo */}
-                  <h3 className="font-editorial text-xl font-bold text-[#18212D] leading-snug">
-                    {t(proj.name, lang)}
-                  </h3>
-                  <p className="text-xs text-[#525E6B] mt-1 flex items-center gap-1">
-                    <MapPin className="w-3.5 h-3.5 text-[#B54724] shrink-0" />
-                    <span>{t(proj.geoLabel, lang)}</span>
-                    {isNearSelectedArea && (
-                      <span className="ml-1 px-1.5 py-0.2 rounded bg-[#18212D] text-white text-[10px] font-bold">
-                        {lang === 'hi' ? 'आपके क्षेत्र में' : 'Near you'}
-                      </span>
-                    )}
-                  </p>
-
-                  {/* Cost & Timeline Grid */}
-                  <div className="mt-4 grid grid-cols-2 gap-3 bg-[#FAF7F2] rounded-xl p-3 border border-[#EAE2D6]">
+                return (
+                  <article
+                    key={proj.id}
+                    className={`bg-white rounded-2xl border p-5 shadow-xs flex flex-col justify-between transition-all ${
+                      focusedProjectId === proj.id
+                        ? 'border-[#B54724] ring-2 ring-[#B54724]/20'
+                        : isDirectConstituencyHit
+                        ? 'border-[#18212D]'
+                        : 'border-[#D8CFC2]'
+                    }`}
+                  >
                     <div>
-                      <div className="flex items-center gap-1 text-[11px] text-[#525E6B]">
-                        <IndianRupee className="w-3 h-3" />
-                        <span>{t(UI.projects.sanctioned, lang)}</span>
+                      <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span
+                            className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${tierMeta.cls}`}
+                          >
+                            {t(tierMeta, lang)}
+                          </span>
+                          <span
+                            className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${stStyle.badge}`}
+                          >
+                            {t(UI.projects.statusLabels[proj.status], lang)}
+                          </span>
+                          <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#F3EDE3] text-[#18212D]">
+                            {proj.agency}
+                          </span>
+                          {proj.paimanaTracked && (
+                            <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#E8F0F8] text-[#214A70]">
+                              PAIMANA
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            onClick={() => handleLocateOnMap(proj)}
+                            title={lang === 'hi' ? 'नक्शे पर देखें' : 'Show on map'}
+                            className="p-1.5 rounded-lg bg-[#FAF7F2] hover:bg-[#F3EDE3] border border-[#D8CFC2] text-[#18212D] cursor-pointer"
+                          >
+                            <Navigation className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => handleShareProject(proj)}
+                            title={lang === 'hi' ? 'साझा करें' : 'Share'}
+                            className="p-1.5 rounded-lg bg-[#FAF7F2] hover:bg-[#F3EDE3] border border-[#D8CFC2] text-[#18212D] cursor-pointer"
+                          >
+                            <Share2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </div>
-                      <div className="text-sm sm:text-base font-bold text-[#18212D] mt-0.5">
-                        {formatCrore(proj.revisedCostCr ?? proj.sanctionedCostCr, lang)}
-                      </div>
-                      {overrunPct && (
-                        <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-[#9F2E2E]">
-                          <AlertCircle className="w-3 h-3" />
-                          +{overrunPct}% {lang === 'hi' ? 'लागत बढ़ी' : 'cost rise'}
-                        </span>
-                      )}
-                    </div>
 
-                    <div>
-                      <div className="flex items-center gap-1 text-[11px] text-[#525E6B]">
-                        <Clock className="w-3 h-3" />
-                        <span>{t(UI.projects.target, lang)}</span>
-                      </div>
-                      <div className="text-sm sm:text-base font-bold text-[#18212D] mt-0.5">
-                        {proj.expectedCompletion}
-                      </div>
-                      {proj.originalCompletion !== proj.expectedCompletion && (
-                        <span className="text-[11px] text-[#525E6B]">
-                          {t(UI.projects.originalTarget, lang)}: {proj.originalCompletion}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Progress Bar */}
-                  <div className="mt-3.5">
-                    <div className="flex items-center justify-between text-xs font-semibold mb-1.5">
-                      <span className="text-[#525E6B]">{t(UI.projects.progress, lang)}</span>
-                      <span className="text-[#18212D]">{proj.progressPercent}%</span>
-                    </div>
-                    <div className="w-full h-2.5 rounded-full bg-[#EFE9DF] overflow-hidden">
-                      <div
-                        className={`h-full rounded-full transition-all duration-500 ${stStyle.bar}`}
-                        style={{ width: `${Math.max(4, proj.progressPercent)}%` }}
-                      />
-                    </div>
-                    <p className="text-xs text-[#525E6B] mt-2 leading-relaxed">
-                      {t(proj.statusNote, lang)}
-                    </p>
-                  </div>
-
-                  {/* Plain-language Impact */}
-                  <div className="mt-3.5 rounded-xl bg-[#E5F3ED]/60 border border-[#C3E2D5] p-3">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#1E6B52]">
-                      {t(UI.projects.impactLabel, lang)}
-                    </p>
-                    <p className="text-xs sm:text-sm text-[#18212D] mt-0.5 leading-relaxed">
-                      {t(proj.whatChangesForYou, lang)}
-                    </p>
-                  </div>
-
-                  {/* Direct Official Govt Grievance Link if citizens spot on-ground delay/hazard */}
-                  <div className="mt-2.5 flex items-center justify-between text-xs text-[#475569] px-1">
-                    <span>
-                      {lang === 'hi' ? 'काम रुका है या सड़क पर समस्या है?' : 'Spot a delay or safety issue here?'}
-                    </span>
-                    <a
-                      href={
-                        proj.agency.includes('NHAI')
-                          ? 'https://nhai.gov.in/'
-                          : proj.districtId === 'rewari'
-                          ? 'https://cmharyanacell.nic.in/'
-                          : 'https://sampark.rajasthan.gov.in/'
-                      }
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 font-bold text-[#B91C1C] hover:underline"
-                    >
-                      <span>
-                        {proj.agency.includes('NHAI')
-                          ? lang === 'hi'
-                            ? 'NHAI हेल्पलाइन 1033'
-                            : 'NHAI Helpline 1033'
-                          : proj.districtId === 'rewari'
-                          ? lang === 'hi'
-                            ? 'CM विंडो शिकायत'
-                            : 'CM Window Portal'
-                          : lang === 'hi'
-                          ? 'राजस्थान संपर्क 181'
-                          : 'Sampark 181 Portal'}
-                      </span>
-                      <ExternalLink className="w-3 h-3" />
-                    </a>
-                  </div>
-                </div>
-
-                <SourceBadge
-                  sources={proj.sources}
-                  lastVerified={proj.lastVerified}
-                  lang={lang}
-                />
-              </article>
-            );
-          })}
-        </div>
-      ) : (
-        <div className="bg-white rounded-2xl border border-[#D8CFC2] overflow-hidden shadow-xs">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs sm:text-sm">
-              <thead>
-                <tr className="bg-[#F3EDE3] border-b border-[#D8CFC2] text-[#18212D]">
-                  <th className="py-3 px-4 font-bold">{lang === 'hi' ? 'परियोजना' : 'Project'}</th>
-                  <th className="py-3 px-4 font-bold">{lang === 'hi' ? 'सरकार स्तर' : 'Govt Level'}</th>
-                  <th className="py-3 px-4 font-bold">{lang === 'hi' ? 'विभाग' : 'Agency'}</th>
-                  <th className="py-3 px-4 font-bold">{lang === 'hi' ? 'लागत' : 'Cost'}</th>
-                  <th className="py-3 px-4 font-bold">{lang === 'hi' ? 'प्रगति' : 'Progress'}</th>
-                  <th className="py-3 px-4 font-bold">{lang === 'hi' ? 'लक्ष्य' : 'Expected'}</th>
-                  <th className="py-3 px-4 font-bold">{lang === 'hi' ? 'स्थिति' : 'Status'}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#EAE2D6]">
-                {displayedProjects.map((proj) => (
-                  <tr key={proj.id} className="hover:bg-[#FAF7F2]">
-                    <td className="py-3 px-4 max-w-md">
-                      <button
-                        onClick={() => handleLocateOnMap(proj)}
-                        className="text-left font-semibold text-[#18212D] hover:text-[#B54724] cursor-pointer"
-                      >
+                      <h3 className="font-editorial text-xl font-bold text-[#18212D] leading-snug">
                         {t(proj.name, lang)}
-                      </button>
-                      <div className="text-[11px] text-[#525E6B]">{t(proj.geoLabel, lang)}</div>
-                    </td>
-                    <td className="py-3 px-4 whitespace-nowrap">
-                      <span
-                        className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${
-                          FUNDING_TIER_META[proj.fundingTier].cls
-                        }`}
-                      >
-                        {t(FUNDING_TIER_META[proj.fundingTier], lang)}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4 whitespace-nowrap font-medium">{proj.agency}</td>
-                    <td className="py-3 px-4 whitespace-nowrap font-semibold">
-                      {formatCrore(proj.revisedCostCr ?? proj.sanctionedCostCr, lang)}
-                    </td>
-                    <td className="py-3 px-4 whitespace-nowrap font-bold">{proj.progressPercent}%</td>
-                    <td className="py-3 px-4 whitespace-nowrap">{proj.expectedCompletion}</td>
-                    <td className="py-3 px-4 whitespace-nowrap">
-                      <span
-                        className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${
-                          STATUS_STYLE[proj.status].badge
-                        }`}
-                      >
-                        {t(UI.projects.statusLabels[proj.status], lang)}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
+                      </h3>
+                      <p className="text-xs text-[#525E6B] mt-1 flex items-center gap-1 flex-wrap">
+                        <MapPin className="w-3.5 h-3.5 text-[#B54724] shrink-0" />
+                        <span>{t(proj.geoLabel, lang)}</span>
+                        {isDirectConstituencyHit && (
+                          <span className="ml-1 px-1.5 py-0.5 rounded bg-[#18212D] text-white text-[10px] font-bold">
+                            {lang === 'hi' ? 'आपके क्षेत्र से जुड़ा' : 'Serves your constituency'}
+                          </span>
+                        )}
+                      </p>
+
+                      <div className="mt-4 grid grid-cols-2 gap-3 bg-[#FAF7F2] rounded-xl p-3 border border-[#EAE2D6]">
+                        <div>
+                          <div className="flex items-center gap-1 text-[11px] text-[#525E6B]">
+                            <IndianRupee className="w-3 h-3" />
+                            <span>{t(UI.projects.sanctioned, lang)}</span>
+                          </div>
+                          <div className="text-sm sm:text-base font-bold text-[#18212D] mt-0.5">
+                            {formatCrore(proj.revisedCostCr ?? proj.sanctionedCostCr, lang)}
+                          </div>
+                          {overrunPct && (
+                            <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-[#9F2E2E]">
+                              <AlertCircle className="w-3 h-3" />+{overrunPct}%{' '}
+                              {lang === 'hi' ? 'लागत बढ़ी' : 'cost rise'}
+                            </span>
+                          )}
+                        </div>
+
+                        <div>
+                          <div className="flex items-center gap-1 text-[11px] text-[#525E6B]">
+                            <Clock className="w-3 h-3" />
+                            <span>{t(UI.projects.target, lang)}</span>
+                          </div>
+                          <div className="text-sm sm:text-base font-bold text-[#18212D] mt-0.5">
+                            {proj.expectedCompletion}
+                          </div>
+                          {proj.originalCompletion !== proj.expectedCompletion && (
+                            <span className="text-[11px] text-[#525E6B]">
+                              {t(UI.projects.originalTarget, lang)}: {proj.originalCompletion}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="mt-3.5">
+                        <div className="flex items-center justify-between text-xs font-semibold mb-1.5">
+                          <span className="text-[#525E6B]">{t(UI.projects.progress, lang)}</span>
+                          <span className="text-[#18212D]">{proj.progressPercent}%</span>
+                        </div>
+                        <div className="w-full h-2.5 rounded-full bg-[#EFE9DF] overflow-hidden">
+                          <div
+                            className={`h-full rounded-full transition-all duration-500 ${stStyle.bar}`}
+                            style={{ width: `${Math.max(4, proj.progressPercent)}%` }}
+                          />
+                        </div>
+                        <p className="text-xs text-[#525E6B] mt-2 leading-relaxed">
+                          {t(proj.statusNote, lang)}
+                        </p>
+                      </div>
+
+                      <div className="mt-3.5 rounded-xl bg-[#E5F3ED]/60 border border-[#C3E2D5] p-3">
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-[#1E6B52]">
+                          {t(UI.projects.impactLabel, lang)}
+                        </p>
+                        <p className="text-xs sm:text-sm text-[#18212D] mt-0.5 leading-relaxed">
+                          {t(proj.whatChangesForYou, lang)}
+                        </p>
+                      </div>
+
+                      <div className="mt-2.5 flex items-center justify-between text-xs text-[#475569] px-1">
+                        <span>
+                          {lang === 'hi'
+                            ? 'काम रुका है या सड़क पर समस्या है?'
+                            : 'Spot a delay or safety issue?'}
+                        </span>
+                        <a
+                          href={
+                            isNhai
+                              ? 'https://nhai.gov.in/'
+                              : stateGrievance?.officialUrl ?? 'https://pgportal.gov.in/'
+                          }
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 font-bold text-[#B91C1C] hover:underline"
+                        >
+                          <span>
+                            {isNhai
+                              ? lang === 'hi'
+                                ? 'NHAI हेल्पलाइन 1033'
+                                : 'NHAI Helpline 1033'
+                              : stateGrievance
+                              ? t(stateGrievance.portalName, lang)
+                              : 'CPGRAMS'}
+                          </span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      </div>
+                    </div>
+
+                    <SourceBadge
+                      sources={proj.sources}
+                      lastVerified={proj.lastVerified}
+                      lang={lang}
+                    />
+                  </article>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="bg-white rounded-2xl border border-[#D8CFC2] overflow-hidden shadow-xs">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-xs sm:text-sm">
+                  <thead>
+                    <tr className="bg-[#F3EDE3] border-b border-[#D8CFC2] text-[#18212D]">
+                      <th className="py-3 px-4 font-bold">{lang === 'hi' ? 'परियोजना' : 'Project'}</th>
+                      <th className="py-3 px-4 font-bold">{lang === 'hi' ? 'सरकार स्तर' : 'Govt Level'}</th>
+                      <th className="py-3 px-4 font-bold">{lang === 'hi' ? 'विभाग' : 'Agency'}</th>
+                      <th className="py-3 px-4 font-bold">{lang === 'hi' ? 'लागत' : 'Cost'}</th>
+                      <th className="py-3 px-4 font-bold">{lang === 'hi' ? 'प्रगति' : 'Progress'}</th>
+                      <th className="py-3 px-4 font-bold">{lang === 'hi' ? 'लक्ष्य' : 'Expected'}</th>
+                      <th className="py-3 px-4 font-bold">{lang === 'hi' ? 'स्थिति' : 'Status'}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#EAE2D6]">
+                    {displayedProjects.map((proj) => (
+                      <tr key={proj.id} className="hover:bg-[#FAF7F2]">
+                        <td className="py-3 px-4 max-w-md">
+                          <button
+                            onClick={() => handleLocateOnMap(proj)}
+                            className="text-left font-semibold text-[#18212D] hover:text-[#B54724] cursor-pointer"
+                          >
+                            {t(proj.name, lang)}
+                          </button>
+                          <div className="text-[11px] text-[#525E6B]">{t(proj.geoLabel, lang)}</div>
+                        </td>
+                        <td className="py-3 px-4 whitespace-nowrap">
+                          <span
+                            className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${
+                              FUNDING_TIER_META[proj.fundingTier].cls
+                            }`}
+                          >
+                            {t(FUNDING_TIER_META[proj.fundingTier], lang)}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4 whitespace-nowrap font-medium">{proj.agency}</td>
+                        <td className="py-3 px-4 whitespace-nowrap font-semibold">
+                          {formatCrore(proj.revisedCostCr ?? proj.sanctionedCostCr, lang)}
+                        </td>
+                        <td className="py-3 px-4 whitespace-nowrap font-bold">{proj.progressPercent}%</td>
+                        <td className="py-3 px-4 whitespace-nowrap">{proj.expectedCompletion}</td>
+                        <td className="py-3 px-4 whitespace-nowrap">
+                          <span
+                            className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${
+                              STATUS_STYLE[proj.status].badge
+                            }`}
+                          >
+                            {t(UI.projects.statusLabels[proj.status], lang)}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
         </>
       )}
     </div>

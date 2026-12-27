@@ -1,26 +1,12 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import { ExternalLink, PhoneCall, ShieldAlert } from 'lucide-react';
 import { useCivic } from '../context/CivicContext';
-import { GRIEVANCE_CHANNELS } from '../data/grievances';
 import { t } from '../i18n/translations';
 
 export const GrievanceRouter: React.FC = () => {
-  const { lang, selectedLocality, districtFilter } = useCivic();
+  const { lang, activeStatePack, allGrievancesForState } = useCivic();
 
-  const activeState = selectedLocality
-    ? selectedLocality.stateId
-    : districtFilter === 'rewari'
-    ? 'haryana'
-    : districtFilter === 'jaipur'
-    ? 'rajasthan'
-    : null;
-
-  const channels = useMemo(() => {
-    return GRIEVANCE_CHANNELS.filter((ch) => {
-      if (!activeState) return true;
-      return ch.scope === activeState || ch.scope === 'central';
-    });
-  }, [activeState]);
+  if (!activeStatePack) return null;
 
   return (
     <section className="rounded-2xl bg-white border border-[#DCE3EC] shadow-xs p-5 sm:p-6">
@@ -36,25 +22,31 @@ export const GrievanceRouter: React.FC = () => {
           </div>
           <h2 className="font-editorial text-xl sm:text-2xl font-bold text-[#0F172A] mt-1">
             {lang === 'hi'
-              ? 'सड़क, पानी, बिजली या योजना अटकी है? सीधे सही सरकारी पोर्टल पर शिकायत करें'
-              : 'Road, water, power, or scheme issue? File directly on the official portal'}
+              ? `सड़क, पानी, बिजली या योजना अटकी है? सीधे ${t(activeStatePack.stateName, lang)} व केंद्र के आधिकारिक पोर्टल पर शिकायत करें`
+              : `Road, water, power, or scheme issue in ${t(activeStatePack.stateName, lang)}? File directly on the official portal`}
           </h2>
           <p className="text-xs sm:text-sm text-[#475569] mt-0.5">
             {lang === 'hi'
-              ? 'हम कोई निजी शिकायत बॉक्स नहीं रखते — ये लिंक सीधे मुख्यमंत्री हेल्पलाइन व सरकारी ट्रैकिंग सिस्टम पर खुलते हैं।'
+              ? 'हम कोई निजी शिकायत बॉक्स नहीं रखते — ये लिंक सीधे राज्य मुख्यमंत्री हेल्पलाइन व सरकारी ट्रैकिंग सिस्टम पर खुलते हैं।'
               : 'No middleman forms — every button below opens the statutory government portal with official ticket tracking.'}
           </p>
         </div>
       </div>
 
       <div className="mt-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5">
-        {channels.map((ch) => {
-          const scopeBadge =
-            ch.scope === 'haryana'
-              ? { label: lang === 'hi' ? 'हरियाणा सरकार' : 'Haryana Govt', cls: 'bg-[#EFF6FF] text-[#1E40AF]' }
-              : ch.scope === 'rajasthan'
-              ? { label: lang === 'hi' ? 'राजस्थान सरकार' : 'Rajasthan Govt', cls: 'bg-[#FFF7ED] text-[#C2410C]' }
-              : { label: lang === 'hi' ? 'केंद्र / राष्ट्रीय' : 'Central / National', cls: 'bg-[#ECFDF5] text-[#047857]' };
+        {allGrievancesForState.map((ch) => {
+          const isCentral = ch.scope === 'central';
+          const scopeBadge = isCentral
+            ? {
+                label: lang === 'hi' ? 'केंद्र / राष्ट्रीय' : 'Central / National',
+                cls: 'bg-[#ECFDF5] text-[#047857]',
+              }
+            : {
+                label: ch.scopeLabel
+                  ? `${t(ch.scopeLabel, lang)} ${lang === 'hi' ? 'सरकार' : 'Govt'}`
+                  : `${t(activeStatePack.stateName, lang)} ${lang === 'hi' ? 'सरकार' : 'Govt'}`,
+                cls: 'bg-[#EFF6FF] text-[#1E40AF]',
+              };
 
           return (
             <div

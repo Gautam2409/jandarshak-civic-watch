@@ -1,15 +1,20 @@
 {
-  "lastRefreshedIso": "2026-12-27T01:38:11+05:30",
-  "lastRefreshedDate": "2026-12-27",
-  "nextScheduledDate": "2027-01-03",
+  "lastRefreshedIso": "2026-12-28T01:54:36+05:30",
+  "lastRefreshedDate": "2026-12-28",
+  "nextScheduledDate": "2027-01-04",
   "schedule": "Weekly (Mondays 06:00 IST)",
+  "coverage": "All-India (36 States & UTs \u00b7 543 Lok Sabha Constituencies \u00b7 4,123 Assembly Seats)",
   "counts": {
-    "parliament": 16,
-    "assembly": 11,
-    "projects": 24,
+    "states": 36,
+    "lokSabhaSeats": 543,
+    "assemblySeats": 4123,
+    "districts": 658,
+    "parliament": 3993,
+    "assembly": 69,
+    "projects": 91,
     "localWorks": 11,
-    "schemes": 40,
-    "tenders": 11
+    "schemes": 581,
+    "tenders": 113
   },
   "auditStatus": "passed"
 }

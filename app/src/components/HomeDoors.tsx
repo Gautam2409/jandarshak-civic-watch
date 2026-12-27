@@ -2,12 +2,6 @@ import React from 'react';
 import { ArrowRight, Briefcase, Building2, Gift, Info, Landmark, MapPin, ScrollText } from 'lucide-react';
 import { useCivic } from '../context/CivicContext';
 import { UI, t } from '../i18n/translations';
-import { PARLIAMENT_ITEMS } from '../data/parliament';
-import { ASSEMBLY_ITEMS } from '../data/assembly';
-import { PROJECTS } from '../data/projects';
-import { SCHEMES } from '../data/schemes';
-import { BUSINESS_TENDERS } from '../data/tenders';
-import { DISTRICTS } from '../data/geographies';
 import {
   matchesLocalityAssembly,
   matchesLocalityParliament,
@@ -19,34 +13,35 @@ export const HomeDoors: React.FC = () => {
     lang,
     setActiveTab,
     selectedLocality,
-    districtFilter,
-    setDistrictFilter,
+    activeStatePack,
+    allSchemesForState,
     setLocalityScope,
   } = useCivic();
 
-  const activeDistrict =
-    selectedLocality?.districtId ?? (districtFilter === 'all' ? null : districtFilter);
+  if (!selectedLocality || !activeStatePack) return null;
 
-  const parlCount = selectedLocality
-    ? PARLIAMENT_ITEMS.filter((item) => matchesLocalityParliament(item, selectedLocality)).length
-    : PARLIAMENT_ITEMS.filter((item) =>
-        activeDistrict ? item.geoTags.districts.includes(activeDistrict) : true
-      ).length;
+  const district = activeStatePack.districts[selectedLocality.districtId];
+  const parlExact = activeStatePack.parliamentItems.filter((item) =>
+    matchesLocalityParliament(item, selectedLocality)
+  );
+  const parlCount = parlExact.length || activeStatePack.parliamentItems.length;
 
-  const asmCount = selectedLocality
-    ? ASSEMBLY_ITEMS.filter((item) => matchesLocalityAssembly(item, selectedLocality)).length
-    : ASSEMBLY_ITEMS.filter((item) =>
-        activeDistrict ? item.geoTags.districts.includes(activeDistrict) : true
-      ).length;
-
-  const filteredProjects = selectedLocality
-    ? PROJECTS.filter((p) => matchesLocalityProject(p, selectedLocality))
-    : PROJECTS.filter((p) => (activeDistrict ? p.districtId === activeDistrict : true));
-
-  const activeState = activeDistrict ? DISTRICTS[activeDistrict].stateId : null;
-  const schemeCount = SCHEMES.filter(
-    (s) => s.kind === 'person' && (activeState ? s.rules.states.includes(activeState) : true)
+  const mlaCount = selectedLocality.allMlaIds?.length ?? 1;
+  const asmCount = activeStatePack.assemblyItems.filter((item) =>
+    matchesLocalityAssembly(item, selectedLocality)
   ).length;
+
+  const projExact = activeStatePack.projects.filter((p) =>
+    matchesLocalityProject(p, selectedLocality)
+  );
+  const projCount = projExact.length || activeStatePack.projects.length;
+
+  const personSchemeCount = allSchemesForState.filter(
+    (s) =>
+      s.kind === 'person' &&
+      (s.rules.states.includes('all') || s.rules.states.includes(selectedLocality.stateId))
+  ).length;
+  const areaMissionCount = allSchemesForState.filter((s) => s.kind === 'place').length;
 
   const doors = [
     {
@@ -57,12 +52,18 @@ export const HomeDoors: React.FC = () => {
       ctaColor: 'text-[#1D4ED8]',
       stat:
         lang === 'hi'
-          ? `${parlCount} संसद रिकॉर्ड (लोकसभा / राज्यसभा)`
-          : `${parlCount} Parliament records (LS / RS)`,
-      title: { en: 'What is my MP doing in Parliament?', hi: 'मेरे सांसद संसद में क्या कर रहे हैं?' },
+          ? `${parlCount} संसद रिकॉर्ड (18वीं लोकसभा)`
+          : `${parlCount} Parliament records (18th LS)`,
+      title: UI.doors.parliament.title,
       desc: {
-        en: 'Lok Sabha & Rajya Sabha questions, Rule 377 mentions, and Union Ministry replies concerning Rewari & Jaipur — with who asked and who answered.',
-        hi: 'रेवाड़ी और जयपुर से जुड़े लोकसभा व राज्यसभा के सवाल, नियम 377 और केंद्रीय मंत्रालयों के जवाब — किसने पूछा और किसने उत्तर दिया।',
+        en: `18th Lok Sabha questions, Rule 377 mentions, and Union Ministry replies relevant to ${t(
+          selectedLocality.lokSabhaName,
+          'en'
+        )} — with verbatim Digital Sansad PDF links.`,
+        hi: `${t(
+          selectedLocality.lokSabhaName,
+          'hi'
+        )} से जुड़े 18वीं लोकसभा के सवाल, नियम 377 और केंद्रीय मंत्रालयों के जवाब — आधिकारिक संसद PDF लिंक के साथ।`,
       },
       cta: UI.doors.parliament.cta,
     },
@@ -72,16 +73,32 @@ export const HomeDoors: React.FC = () => {
       accentBg: 'bg-[#FFF7ED]',
       topBar: 'border-t-4 border-t-[#C2410C]',
       ctaColor: 'text-[#C2410C]',
-      stat:
-        lang === 'hi'
-          ? `${asmCount} विधानसभा रिकॉर्ड (हरियाणा / राजस्थान)`
-          : `${asmCount} Vidhan Sabha records`,
-      title: { en: 'What is my MLA doing in the Assembly?', hi: 'मेरे विधायक विधानसभा में क्या कर रहे हैं?' },
-      desc: {
-        en: 'Haryana & Rajasthan Vidhan Sabha questions, calling-attention motions, and state budgets covering HSVP, JDA, local water, drainage, and state hospitals.',
-        hi: 'हरियाणा व राजस्थान विधानसभा में स्थानीय सड़कों, पेयजल, निकासी, HSVP/JDA, राज्य अस्पतालों और बजट पर विधायकों के सवाल व जवाब।',
+      stat: activeStatePack.hasAssembly
+        ? lang === 'hi'
+          ? `${mlaCount} विधायक · ${asmCount} विधानसभा रिकॉर्ड`
+          : `${mlaCount} MLA(s) · ${asmCount} Vidhan Sabha records`
+        : lang === 'hi'
+        ? 'केंद्र शासित प्रशासन'
+        : 'UT Local Governance',
+      title: {
+        en: activeStatePack.hasAssembly
+          ? 'Who are my MLAs & what is in the State Assembly?'
+          : 'How is local governance structured in my UT?',
+        hi: activeStatePack.hasAssembly
+          ? 'मेरे विधायक कौन हैं और विधानसभा में क्या मुद्दे हैं?'
+          : 'केंद्र शासित प्रदेश का स्थानीय प्रशासन कैसे चलता है?',
       },
-      cta: { en: 'Open Assembly Watch', hi: 'विधानसभा रिकॉर्ड देखें' },
+      desc: {
+        en: `Full elected MLA roster for ${t(selectedLocality.name, 'en')}, state legislative & budget highlights, and direct access to ${t(
+          activeStatePack.assemblyInfo.name,
+          'en'
+        )}.`,
+        hi: `${t(selectedLocality.name, 'hi')} के निर्वाचित विधायकों की सूची, राज्य बजट/विधानसभा विषय और ${t(
+          activeStatePack.assemblyInfo.name,
+          'hi'
+        )} का सीधा आधिकारिक पोर्टल।`,
+      },
+      cta: { en: 'Open Assembly Watch', hi: 'विधानसभा निगरानी खोलें' },
     },
     {
       id: 'projects' as const,
@@ -91,12 +108,18 @@ export const HomeDoors: React.FC = () => {
       ctaColor: 'text-[#0F172A]',
       stat:
         lang === 'hi'
-          ? `${filteredProjects.length} परियोजनाएं (स्थानीय + कॉरिडोर)`
-          : `${filteredProjects.length} tracked works (local + corridor)`,
+          ? `${projCount} ट्रैक की गई परियोजनाएं`
+          : `${projCount} tracked infrastructure works`,
       title: UI.doors.projects.title,
       desc: {
-        en: 'Both Central (NHAI, Railways, AIIMS) and State (HSVP, JDA, PHED, RIICO) works — real budgets, progress bars, delays, and interactive map pins.',
-        hi: 'केंद्र (NHAI, रेलवे, एम्स) और राज्य (HSVP, JDA, PHED, RIICO) दोनों की परियोजनाएं — बजट, प्रगति, देरी और इंटरैक्टिव नक्शे के साथ।',
+        en: `Central & ${t(
+          activeStatePack.stateName,
+          'en'
+        )} infrastructure works — highways, railways, metro, hospitals & water — with budgets, progress bars, and interactive map pins.`,
+        hi: `केंद्र और ${t(
+          activeStatePack.stateName,
+          'hi'
+        )} की प्रमुख परियोजनाएं — हाईवे, रेल, मेट्रो, अस्पताल व पेयजल — बजट, प्रगति और इंटरैक्टिव नक्शे के साथ।`,
       },
       cta: UI.doors.projects.cta,
     },
@@ -108,10 +131,19 @@ export const HomeDoors: React.FC = () => {
       ctaColor: 'text-[#047857]',
       stat:
         lang === 'hi'
-          ? `${schemeCount} व्यक्तिगत योजनाएं + 6 जिला मिशन`
-          : `${schemeCount} personal schemes + 6 area missions`,
+          ? `${personSchemeCount} व्यक्तिगत योजनाएं + ${areaMissionCount} मिशन`
+          : `${personSchemeCount} personal schemes + ${areaMissionCount} missions`,
       title: UI.doors.schemes.title,
-      desc: UI.doors.schemes.desc,
+      desc: {
+        en: `Answer 6 simple questions to filter Central + ${t(
+          activeStatePack.stateName,
+          'en'
+        )} welfare schemes from myScheme.gov.in — with documents & apply portals.`,
+        hi: `6 आसान सवाल चुनें और केंद्र व ${t(
+          activeStatePack.stateName,
+          'hi'
+        )} की पात्र सरकारी योजनाएं जानें — दस्तावेज़ और आधिकारिक आवेदन पोर्टल के साथ।`,
+      },
       cta: UI.doors.schemes.cta,
     },
   ];
@@ -122,17 +154,13 @@ export const HomeDoors: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-5">
           <div>
             <h2 className="font-editorial text-2xl sm:text-3xl font-bold text-[#18212D]">
-              {lang === 'hi'
-                ? 'अपने इलाके की जानकारी — बिना किसी सरकारी उलझन के'
-                : 'Explore your area — no department jargon'}
+              {t(UI.doors.heading, lang)}
             </h2>
-            {selectedLocality && (
-              <p className="text-xs sm:text-sm text-[#525E6B] mt-1">
-                {lang === 'hi'
-                  ? `${t(selectedLocality.name, lang)} के अनुसार फ़िल्टर किया गया`
-                  : `Tailored to ${t(selectedLocality.name, lang)}`}
-              </p>
-            )}
+            <p className="text-xs sm:text-sm text-[#525E6B] mt-1">
+              {lang === 'hi'
+                ? `${t(selectedLocality.name, lang)} (${t(activeStatePack.stateName, lang)}) के अनुसार फ़िल्टर किया गया`
+                : `Tailored to ${t(selectedLocality.name, lang)} (${t(activeStatePack.stateName, lang)})`}
+            </p>
           </div>
         </div>
 
@@ -141,8 +169,10 @@ export const HomeDoors: React.FC = () => {
             <button
               key={door.id}
               onClick={() => {
-                if (selectedLocality && (door.id === 'parliament' || door.id === 'assembly' || door.id === 'projects')) {
-                  setLocalityScope('locality');
+                if (door.id === 'parliament' || door.id === 'assembly' || door.id === 'projects') {
+                  setLocalityScope(
+                    selectedLocality.selectionKind === 'district' ? 'district' : 'locality'
+                  );
                 }
                 setActiveTab(door.id);
               }}
@@ -183,17 +213,19 @@ export const HomeDoors: React.FC = () => {
           </div>
           <div>
             <span className="text-[11px] font-bold uppercase tracking-wider text-[#B45309]">
-              {lang === 'hi' ? 'स्थानीय उद्यमियों व सप्लायर्स के लिए' : 'For Local Businesses, Vendors & Contractors'}
+              {lang === 'hi'
+                ? 'स्थानीय उद्यमियों, MSME व सप्लायर्स के लिए'
+                : 'For Local Businesses, MSMEs, Vendors & Contractors'}
             </span>
             <h3 className="font-editorial text-lg sm:text-xl font-bold text-[#0F172A] mt-0.5">
               {lang === 'hi'
-                ? 'सरकारी टेंडर और व्यापार अवसर (सोलर, आईटी, मेडिकल, रेलवे व सिविल)'
-                : 'Track Open & Upcoming Govt Tenders Across Solar, IT, Medical, Water & Metro'}
+                ? `${t(activeStatePack.stateName, lang)} व केंद्र की सरकारी निविदाएं (GeM, CPPP एवं ${activeStatePack.eprocure.name})`
+                : `Track Indicative Govt Tender Opportunities on GeM, CPPP & ${activeStatePack.eprocure.name}`}
             </h3>
             <p className="text-xs sm:text-sm text-[#475569] mt-1">
               {lang === 'hi'
-                ? `${BUSINESS_TENDERS.length} प्रमुख स्थानीय निविदाएं व आगामी पैकेज — जानें कौन बोली लगा सकता है और कौन से कागज़ात तैयार रखने हैं।`
-                : `${BUSINESS_TENDERS.length} tracked local procurement packages — see who qualifies and prepare registrations before deadlines.`}
+                ? `${activeStatePack.tenders.length} सांकेतिक निविदा श्रेणियां — जानें कौन बोली लगा सकता है और कौन से पंजीकरण तैयार रखें।`
+                : `${activeStatePack.tenders.length} indicative procurement categories — check eligibility checklists and direct official e-Tender portals.`}
             </p>
           </div>
         </div>
@@ -206,76 +238,40 @@ export const HomeDoors: React.FC = () => {
         </button>
       </div>
 
-      {/* Two-District Civic Context Strip */}
-      <div className="rounded-2xl bg-[#F3EDE3] border border-[#D8CFC2] p-5 sm:p-6">
-        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#525E6B] mb-4">
-          <Info className="w-4 h-4 text-[#B54724]" />
-          <span className="text-xs font-bold uppercase tracking-wider text-[#525E6B]">
-            {lang === 'hi'
-              ? 'दोनों जिलों की प्रशासनिक व चुनावी समझ (3 साझा NH-48/NCR संसद रिकॉर्ड दोनों में गिने जाते हैं)'
-              : 'Why Geography Comes First — Two Districts at a Glance (3 shared NH-48/NCR Parliament items count in both)'}
-          </span>
-        </div>
+      {/* Selected District & State Geography Context Card */}
+      {district && (
+        <div className="rounded-2xl bg-[#F3EDE3] border border-[#D8CFC2] p-5 sm:p-6">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#525E6B] mb-3">
+            <Info className="w-4 h-4 text-[#B54724]" />
+            <span>
+              {lang === 'hi'
+                ? 'जिले और निर्वाचन क्षेत्र की प्रशासनिक समझ'
+                : 'District vs. Constituency Geography at a Glance'}
+            </span>
+          </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {(['rewari', 'jaipur'] as const).map((dId) => {
-            const d = DISTRICTS[dId];
-            const dProjects = PROJECTS.filter((p) => p.districtId === dId).length;
-            const dParl = PARLIAMENT_ITEMS.filter((p) => p.geoTags.districts.includes(dId)).length;
-            const dAsm = ASSEMBLY_ITEMS.filter((a) => a.geoTags.districts.includes(dId)).length;
-            const isSelected = activeDistrict === dId;
-
-            return (
-              <div
-                key={dId}
-                className={`rounded-xl bg-white p-4 border transition-all ${
-                  isSelected ? 'border-[#18212D] ring-1 ring-[#18212D]' : 'border-[#E2D9CC]'
-                }`}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="flex items-center gap-1.5">
-                      <MapPin className="w-4 h-4 text-[#B54724]" />
-                      <h3 className="font-editorial text-lg font-bold text-[#18212D]">
-                        {t(d.name, lang)}, {t(d.stateName, lang)}
-                      </h3>
-                    </div>
-                    <p className="text-xs text-[#525E6B] mt-0.5">{t(d.tagline, lang)}</p>
-                  </div>
-                  <button
-                    onClick={() => {
-                      setDistrictFilter(dId);
-                      setActiveTab('projects');
-                    }}
-                    className="text-xs font-semibold text-[#214A70] hover:text-[#B54724] shrink-0 cursor-pointer"
-                  >
-                    {lang === 'hi' ? 'देखें →' : 'Explore →'}
-                  </button>
+          <div className="rounded-xl bg-white p-4 border border-[#E2D9CC]">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <div className="flex items-center gap-1.5">
+                  <MapPin className="w-4 h-4 text-[#B54724]" />
+                  <h3 className="font-editorial text-lg font-bold text-[#18212D]">
+                    {t(district.name, lang)}, {t(district.stateName, lang)}
+                  </h3>
                 </div>
-
-                <p className="text-xs text-[#3C4B57] mt-3 leading-relaxed bg-[#FAF7F2] p-3 rounded-lg border border-[#EAE2D6]">
-                  {t(d.boundaryNote, lang)}
-                </p>
-
-                <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px] font-medium text-[#525E6B]">
-                  <span className="px-2 py-0.5 rounded bg-[#E8F0F8] text-[#214A70]">
-                    {dParl} {lang === 'hi' ? 'संसद' : 'Parliament'}
-                  </span>
-                  <span className="px-2 py-0.5 rounded bg-[#FBF1E1] text-[#8A500D]">
-                    {dAsm} {lang === 'hi' ? 'विधानसभा' : 'Assembly'}
-                  </span>
-                  <span className="px-2 py-0.5 rounded bg-[#F9EAE4] text-[#B54724]">
-                    {dProjects} {lang === 'hi' ? 'प्रोजेक्ट्स' : 'Projects'}
-                  </span>
-                  <span className="px-2 py-0.5 rounded bg-[#E5F3ED] text-[#1E6B52]">
-                    {t(d.stateIdentityRail.portalName, lang)}
-                  </span>
-                </div>
+                <p className="text-xs text-[#525E6B] mt-0.5">{t(district.tagline, lang)}</p>
               </div>
-            );
-          })}
+              <span className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-[#FAF7F2] border border-[#E2D9CC] text-[#525E6B] self-start">
+                {t(district.boundaryVintage, lang)}
+              </span>
+            </div>
+
+            <p className="text-xs sm:text-sm text-[#3C4B57] mt-3 leading-relaxed bg-[#FAF7F2] p-3 rounded-lg border border-[#EAE2D6]">
+              {t(district.boundaryNote, lang)}
+            </p>
+          </div>
         </div>
-      </div>
+      )}
     </section>
   );
 };

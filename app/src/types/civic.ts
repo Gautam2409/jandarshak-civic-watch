@@ -12,8 +12,15 @@ export interface SourceRef {
   retrievedAt: string; // YYYY-MM-DD
 }
 
-export type DistrictId = 'rewari' | 'jaipur';
-export type StateId = 'haryana' | 'rajasthan';
+export type DistrictId = string;
+export type StateId = string;
+
+export interface StateIdentityRail {
+  idName: LocalizedText;
+  portalName: LocalizedText;
+  portalUrl: string;
+  offlineCenter: LocalizedText;
+}
 
 export interface DistrictConfig {
   id: DistrictId;
@@ -24,13 +31,10 @@ export interface DistrictConfig {
   boundaryNote: LocalizedText;
   center: [number, number];
   defaultZoom: number;
-  stateIdentityRail: {
-    idName: LocalizedText;
-    portalName: LocalizedText;
-    portalUrl: string;
-    offlineCenter: LocalizedText;
-  };
+  stateIdentityRail: StateIdentityRail;
   tagline: LocalizedText;
+  lokSabhaIds?: string[];
+  assemblyCount?: number;
 }
 
 export interface Authority {
@@ -52,7 +56,7 @@ export interface Representative {
   party: string;
   term: string;
   isMinister?: boolean;
-  ministerialPortfolio?: LocalizedText;
+  ministerialPortfolio?: LocalizedText | null;
   civicContextNote?: LocalizedText;
   officialProfileUrl: string;
   districtIds: DistrictId[];
@@ -61,19 +65,23 @@ export interface Representative {
 
 export interface Locality {
   id: string;
+  selectionKind?: 'pc' | 'district' | 'locality';
   name: LocalizedText;
   type: 'city' | 'town' | 'block' | 'locality' | 'industrial' | 'village';
   districtId: DistrictId;
   stateId: StateId;
-  administrativeDistrictNote?: LocalizedText; // e.g., Kotputli-Behror retained after 2024 review
+  administrativeDistrictNote?: LocalizedText;
   assemblyId: string;
   assemblyName: LocalizedText;
   mlaId: string;
+  allMlaIds?: string[];
   lokSabhaId: string;
+  allLokSabhaIds?: string[];
   lokSabhaName: LocalizedText;
   mpId: string;
+  allMpIds?: string[];
   authorityIds: string[];
-  aliases: string[]; // English, Hindi, phonetic transliteration (revadi, dharuheda, etc.)
+  aliases: string[];
   pinHint?: string;
 }
 
@@ -90,9 +98,9 @@ export interface ParliamentaryItem {
   house: 'Lok Sabha' | 'Rajya Sabha';
   session: LocalizedText;
   type: ParliamentaryItemType;
-  questionNumber?: string;
+  questionNumber?: string | null;
   date: string; // YYYY-MM-DD
-  memberId?: string;
+  memberId?: string | null;
   memberName: LocalizedText;
   memberRoleTag?: LocalizedText;
   askedBy: LocalizedText;
@@ -114,7 +122,7 @@ export interface ParliamentaryItem {
     assemblyIds?: string[];
     places?: string[];
   };
-  relevanceScore: number; // 1-100 local relevance
+  relevanceScore: number;
   relevanceReason: LocalizedText;
   sources: SourceRef[];
   lastVerified: string;
@@ -150,21 +158,21 @@ export interface CivicProject {
   assemblyIds?: string[];
   lokSabhaIds?: string[];
   coordinates: [number, number];
-  sanctionedCostCr: number; // in ₹ crore
+  sanctionedCostCr: number;
   revisedCostCr?: number;
-  progressPercent: number; // 0-100
-  originalCompletion: string; // e.g., "Dec 2025" or "2027"
+  progressPercent: number;
+  originalCompletion: string;
   expectedCompletion: string;
   status: ProjectStatus;
   statusNote: LocalizedText;
   whatChangesForYou: LocalizedText;
-  paimanaTracked: boolean; // ≥₹150cr central MoSPI PAIMANA tracked
+  paimanaTracked: boolean;
   sources: SourceRef[];
   lastVerified: string;
 }
 
 export type SchemeKind = 'person' | 'place';
-export type SchemeLevel = 'central' | 'haryana' | 'rajasthan';
+export type SchemeLevel = 'central' | string;
 export type SchemeCategory =
   | 'health'
   | 'women_child'
@@ -176,11 +184,11 @@ export type SchemeCategory =
   | 'area_infra';
 
 export interface SchemeEligibilityRules {
-  states: StateId[]; // ['haryana', 'rajasthan'] for central
+  states: string[]; // ['all'] for central, or [stateId] for state-specific
   minAge?: number;
   maxAge?: number;
   genders?: ('female' | 'male' | 'any')[];
-  maxAnnualIncomeLakh?: number; // e.g. 1.8 for ₹1.8 lakh, undefined = no strict income cap
+  maxAnnualIncomeLakh?: number;
   occupations?: ('farmer' | 'student' | 'worker_artisan' | 'business_vendor' | 'homemaker' | 'salaried' | 'senior_retired' | 'any')[];
   socialCategories?: ('general' | 'obc' | 'sc' | 'st' | 'ews' | 'any')[];
   requiresGirlChild?: boolean;
@@ -205,12 +213,11 @@ export interface CivicScheme {
   plainExplanation: LocalizedText;
   eligibilitySummary: LocalizedText;
   rules: SchemeEligibilityRules;
-  stateIdRail?: LocalizedText; // e.g. "Parivar Pehchan Patra (PPP) + Antyodaya Saral"
+  stateIdRail?: LocalizedText;
   documents: LocalizedText[];
   whereToApply: LocalizedText;
   applyUrl: string;
   mySchemeUrl?: string;
-  // For place schemes:
   districtCoverage?: {
     districtId: DistrictId;
     metricLabel: LocalizedText;
@@ -256,11 +263,11 @@ export type AssemblyItemType =
 
 export interface AssemblyItem {
   id: string;
-  assembly: 'Haryana Vidhan Sabha' | 'Rajasthan Vidhan Sabha';
+  assembly: string;
   stateId: StateId;
   session: LocalizedText;
   type: AssemblyItemType;
-  date: string; // YYYY-MM-DD
+  date: string;
   mlaId?: string;
   askedBy: LocalizedText;
   askedByMeta: LocalizedText;
@@ -296,7 +303,7 @@ export interface LocalFundWork {
   assemblyId: string;
   lokSabhaId: string;
   category: 'water_ro' | 'school_library' | 'street_lights' | 'community_center' | 'drainage_lanes' | 'health_park';
-  costLakh: number; // ₹ in Lakhs (e.g., 18.5 = ₹18.5 Lakh)
+  costLakh: number;
   status: 'completed' | 'in_progress' | 'sanctioned';
   locationDetail: LocalizedText;
   citizenBenefit: LocalizedText;
@@ -322,7 +329,7 @@ export interface BusinessTender {
   sector: TenderSector;
   businessTier: TenderBusinessTier;
   stage: 'open_now' | 'pre_bid' | 'upcoming_pipeline';
-  estimatedValueCr: number; // e.g., 0.45 = ₹45 Lakh, 12.5 = ₹12.5 Cr
+  estimatedValueCr: number;
   bidDeadlineOrWindow: LocalizedText;
   plainOpportunity: LocalizedText;
   whoCanBid: LocalizedText;
@@ -335,12 +342,87 @@ export interface BusinessTender {
 
 export interface GrievanceChannel {
   id: string;
-  scope: 'haryana' | 'rajasthan' | 'central';
+  scope: 'central' | string;
+  scopeLabel?: LocalizedText;
   issueType: LocalizedText;
   portalName: LocalizedText;
   helplineNumber?: string;
   howItWorks: LocalizedText;
   officialUrl: string;
+}
+
+export interface IndiaStateSummary {
+  id: StateId;
+  name: LocalizedText;
+  type: 'state' | 'ut';
+  hasAssembly: boolean;
+  lsCount: number;
+  acCount: number;
+  districtCount: number;
+}
+
+export interface IndiaSearchEntry {
+  id: string;
+  kind: 'pc' | 'district' | 'locality';
+  stateId: StateId;
+  stateName: LocalizedText;
+  name: LocalizedText;
+  subtitle: LocalizedText;
+  pcId: string;
+  pcIds?: string[];
+  districtId: DistrictId;
+  assemblyId?: string;
+  aliases: string[];
+  featured?: boolean;
+}
+
+export interface IndiaIndexData {
+  generatedAt: string;
+  totalStates: number;
+  totalLokSabhaSeats: number;
+  totalAssemblySeats: number;
+  totalDistricts: number;
+  states: IndiaStateSummary[];
+  quickPickIds: string[];
+  entries: IndiaSearchEntry[];
+}
+
+export interface CentralPackData {
+  generatedAt: string;
+  schemes: CivicScheme[];
+  grievances: GrievanceChannel[];
+}
+
+export interface StatePackData {
+  stateId: StateId;
+  stateType: 'state' | 'ut';
+  hasAssembly: boolean;
+  stateName: LocalizedText;
+  capital: LocalizedText;
+  center: [number, number];
+  defaultZoom: number;
+  assemblyInfo: {
+    name: LocalizedText;
+    portalUrl: string;
+    nevaUrl: string | null;
+    seats: number;
+  };
+  identityRail: StateIdentityRail;
+  eprocure: {
+    name: string;
+    url: string;
+  };
+  districts: Record<DistrictId, DistrictConfig>;
+  authorities: Record<string, Authority>;
+  representatives: Record<string, Representative>;
+  localities: Locality[];
+  parliamentItems: ParliamentaryItem[];
+  assemblyItems: AssemblyItem[];
+  projects: CivicProject[];
+  localWorks: LocalFundWork[];
+  stateSchemes: CivicScheme[];
+  tenders: BusinessTender[];
+  grievances: GrievanceChannel[];
 }
 
 export type ActiveTab =

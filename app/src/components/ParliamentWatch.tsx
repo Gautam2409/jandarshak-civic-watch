@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   ArrowUpDown,
@@ -20,7 +20,6 @@ import {
   UserRound,
 } from 'lucide-react';
 import { useCivic } from '../context/CivicContext';
-import { PARLIAMENT_ITEMS } from '../data/parliament';
 import { UI, t } from '../i18n/translations';
 import { formatDate } from '../i18n/formatters';
 import { matchesLocalityParliament } from '../utils/localityMatch';
@@ -65,24 +64,22 @@ const TOPIC_OPTIONS: { id: string; label: { en: string; hi: string }; color: str
   { id: 'all', label: { en: 'All Topics', hi: 'सभी विषय' }, color: '#18212D' },
   { id: 'roads_rail', label: { en: 'Roads & Rail', hi: 'सड़क व रेल' }, color: '#B54724' },
   { id: 'urban_metro', label: { en: 'Urban & Metro', hi: 'शहर व मेट्रो' }, color: '#214A70' },
-  { id: 'health', label: { en: 'Health & AIIMS', hi: 'स्वास्थ्य व एम्स' }, color: '#1E6B52' },
-  { id: 'water_energy', label: { en: 'Water & Solar', hi: 'पानी व सौर ऊर्जा' }, color: '#0F6E8C' },
-  { id: 'industry_jobs', label: { en: 'Industry & Jobs', hi: 'उद्योग व रोजगार' }, color: '#8A500D' },
+  { id: 'health', label: { en: 'Health & Hospitals', hi: 'स्वास्थ्य व अस्पताल' }, color: '#1E6B52' },
+  { id: 'water_energy', label: { en: 'Water & Energy', hi: 'पानी व ऊर्जा' }, color: '#0F6E8C' },
+  { id: 'industry_jobs', label: { en: 'Industry, Tech & Jobs', hi: 'उद्योग, शिक्षा व रोजगार' }, color: '#8A500D' },
   { id: 'agriculture_rural', label: { en: 'Farmers & Rural', hi: 'किसान व ग्रामीण' }, color: '#4B6B2E' },
 ];
 
 export const ParliamentWatch: React.FC = () => {
   const {
     lang,
-    districtFilter,
-    setDistrictFilter,
+    activeStatePack,
     selectedLocality,
-    localityScope,
-    setLocalityScope,
     setActiveTab,
     openShare,
   } = useCivic();
 
+  const [scopeMode, setScopeMode] = useState<'area' | 'state'>('area');
   const [topicFilter, setTopicFilter] = useState('all');
   const [mpFilter, setMpFilter] = useState('all');
   const [sortBy, setSortBy] = useState<'date_desc' | 'date_asc'>('date_desc');
@@ -90,30 +87,35 @@ export const ParliamentWatch: React.FC = () => {
   const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
   const [expandedFacts, setExpandedFacts] = useState<Record<string, boolean>>({});
 
+  // Reset local filters cleanly whenever user changes selected area
+  useEffect(() => {
+    setScopeMode('area');
+    setTopicFilter('all');
+    setMpFilter('all');
+    setSearchText('');
+  }, [selectedLocality?.id]);
+
+  const allItems = activeStatePack?.parliamentItems ?? [];
+
+  // Base geo-filtered pool
+  const geoPool = useMemo(() => {
+    if (!selectedLocality || scopeMode === 'state') return allItems;
+    const areaMatches = allItems.filter((item) => matchesLocalityParliament(item, selectedLocality));
+    return areaMatches.length > 0 ? areaMatches : allItems;
+  }, [allItems, selectedLocality, scopeMode]);
+
   const mpOptions = useMemo(() => {
     const map = new Map<string, { en: string; hi: string }>();
-    PARLIAMENT_ITEMS.forEach((item) => {
+    allItems.forEach((item) => {
       if (item.memberId) {
         map.set(item.memberId, item.memberName);
       }
     });
-    return Array.from(map.entries()).map(([id, name]) => ({ id, name }));
-  }, []);
+    return Array.from(map.entries())
+      .map(([id, name]) => ({ id, name }))
+      .sort((a, b) => a.name.en.localeCompare(b.name.en));
+  }, [allItems]);
 
-  // Base geo-filtered pool (used for the interactive topic breakdown bar)
-  const geoPool = useMemo(() => {
-    return PARLIAMENT_ITEMS.filter((item) => {
-      if (selectedLocality && localityScope === 'locality' && districtFilter === selectedLocality.districtId) {
-        return matchesLocalityParliament(item, selectedLocality);
-      }
-      if (districtFilter !== 'all' && !item.geoTags.districts.includes(districtFilter)) {
-        return false;
-      }
-      return true;
-    });
-  }, [districtFilter, selectedLocality, localityScope]);
-
-  // Interactive topic breakdown counts
   const topicBreakdown = useMemo(() => {
     const counts: Record<string, number> = {};
     geoPool.forEach((item) => {
@@ -130,10 +132,10 @@ export const ParliamentWatch: React.FC = () => {
       .sort((a, b) => b.count - a.count);
   }, [geoPool]);
 
-  // Final filtered & sorted items (DEFAULT: Date newest first, then Relevance!)
   const filtered = useMemo(() => {
     const q = searchText.trim().toLowerCase();
-    return geoPool
+    const basePool = mpFilter !== 'all' ? allItems : geoPool;
+    return basePool
       .filter((item) => {
         if (topicFilter !== 'all' && item.topic !== topicFilter) return false;
         if (mpFilter !== 'all' && item.memberId !== mpFilter) return false;
@@ -157,13 +159,12 @@ export const ParliamentWatch: React.FC = () => {
         }
         return true;
       })
-      .sort((a, b) => {
-        if (sortBy === 'date_desc') {
-          return b.date.localeCompare(a.date);
-        }
-        return a.date.localeCompare(b.date);
-      });
-  }, [geoPool, topicFilter, mpFilter, searchText, sortBy]);
+      .sort((a, b) =>
+        sortBy === 'date_desc' ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date)
+      );
+  }, [geoPool, allItems, topicFilter, mpFilter, searchText, sortBy]);
+
+  if (!selectedLocality || !activeStatePack) return null;
 
   const toggleFacts = (id: string) => {
     setExpandedFacts((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -177,12 +178,14 @@ export const ParliamentWatch: React.FC = () => {
       }: ${t(item.answeredBy, lang)}\n${item.house} · ${formatDate(item.date, lang)}\n\n${t(
         item.summary,
         lang
-      )}\n\n${t(UI.parliament.whyItMatters, lang)}: ${t(item.whyItMatters, lang)}\n\n${
-        lang === 'hi' ? 'स्रोत' : 'Source'
-      }: ${item.sources[0]?.url ?? 'https://sansad.in/'}`,
-      pathQuery: `lang=${lang}&tab=parliament${selectedLocality ? `&area=${selectedLocality.id}` : ''}`,
+      )}\n\n${lang === 'hi' ? 'स्रोत' : 'Source'}: ${item.sources[0]?.url ?? 'https://sansad.in/'}`,
+      pathQuery: `lang=${lang}&tab=parliament&area=${selectedLocality.id}`,
     });
   };
+
+  const userMpIds = selectedLocality.allMpIds?.length
+    ? selectedLocality.allMpIds
+    : [selectedLocality.mpId];
 
   return (
     <div className="space-y-6">
@@ -191,7 +194,11 @@ export const ParliamentWatch: React.FC = () => {
         <div>
           <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#214A70]">
             <Landmark className="w-4 h-4" />
-            <span>{lang === 'hi' ? 'द्वार 1 · संसद रिकॉर्ड' : 'Door 1 · Parliamentary Records'}</span>
+            <span>
+              {lang === 'hi'
+                ? `संसद रिकॉर्ड · ${t(activeStatePack.stateName, lang)}`
+                : `Parliamentary Records · ${t(activeStatePack.stateName, lang)}`}
+            </span>
           </div>
           <h1 className="font-editorial text-3xl sm:text-4xl font-bold text-[#18212D] mt-1">
             {t(UI.parliament.title, lang)}
@@ -201,79 +208,80 @@ export const ParliamentWatch: React.FC = () => {
           </p>
         </div>
 
-        {/* Cross-link to Assemblies + View Toggle */}
         <div className="flex flex-wrap items-center gap-2 self-start">
           <button
             onClick={() => setActiveTab('assembly')}
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#F9EAE4] hover:bg-[#F3DDD3] border border-[#EBC7B8] text-xs font-bold text-[#B54724] cursor-pointer"
           >
             <ScrollText className="w-3.5 h-3.5" />
-            <span>{lang === 'hi' ? 'विधानसभा (विधायक) देखें' : 'State Assemblies (MLAs)'}</span>
+            <span>{lang === 'hi' ? 'विधानसभा (विधायक) देखें' : 'State Assembly (MLAs)'}</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
 
           <div className="inline-flex items-center bg-[#F3EDE3] p-1 rounded-xl border border-[#D8CFC2]">
-          <button
-            onClick={() => setViewMode('cards')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
-              viewMode === 'cards' ? 'bg-white text-[#18212D] shadow-xs' : 'text-[#525E6B]'
-            }`}
-          >
-            <LayoutGrid className="w-3.5 h-3.5" />
-            <span>{t(UI.parliament.cardView, lang)}</span>
-          </button>
-          <button
-            onClick={() => setViewMode('table')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
-              viewMode === 'table' ? 'bg-white text-[#18212D] shadow-xs' : 'text-[#525E6B]'
-            }`}
-          >
-            <Table2 className="w-3.5 h-3.5" />
-            <span>{t(UI.parliament.tableView, lang)}</span>
-          </button>
+            <button
+              onClick={() => setViewMode('cards')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                viewMode === 'cards' ? 'bg-white text-[#18212D] shadow-xs' : 'text-[#525E6B]'
+              }`}
+            >
+              <LayoutGrid className="w-3.5 h-3.5" />
+              <span>{t(UI.parliament.cardView, lang)}</span>
+            </button>
+            <button
+              onClick={() => setViewMode('table')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                viewMode === 'table' ? 'bg-white text-[#18212D] shadow-xs' : 'text-[#525E6B]'
+              }`}
+            >
+              <Table2 className="w-3.5 h-3.5" />
+              <span>{t(UI.parliament.tableView, lang)}</span>
+            </button>
           </div>
         </div>
       </div>
 
-      {/* Active Locality Scope Banner */}
-      {selectedLocality && districtFilter === selectedLocality.districtId && (
-        <div className="rounded-xl bg-[#F9EAE4]/80 border border-[#EBC7B8] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs sm:text-sm">
-          <div className="flex items-center gap-2 text-[#8C3317] font-medium">
-            <MapPin className="w-4 h-4 shrink-0" />
-            <span>
-              {localityScope === 'locality'
-                ? lang === 'hi'
-                  ? `निर्वाचन क्षेत्र फ़िल्टर: ${t(selectedLocality.lokSabhaName, lang)} व ${t(selectedLocality.assemblyName, lang)} से जुड़े रिकॉर्ड`
-                  : `Constituency filter: records touching ${t(selectedLocality.lokSabhaName, lang)} / ${t(selectedLocality.assemblyName, lang)}`
-                : lang === 'hi'
-                ? `पूरे जिले के रिकॉर्ड दिखाए जा रहे हैं`
-                : `Showing all records for the full district`}
-            </span>
-          </div>
-          <div className="inline-flex items-center bg-white p-0.5 rounded-lg border border-[#EBC7B8] self-start sm:self-auto">
-            <button
-              onClick={() => setLocalityScope('locality')}
-              className={`px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer transition-colors ${
-                localityScope === 'locality' ? 'bg-[#B54724] text-white' : 'text-[#525E6B]'
-              }`}
-            >
-              {lang === 'hi' ? 'मेरी सीट' : 'My Constituency'}
-            </button>
-            <button
-              onClick={() => setLocalityScope('district')}
-              className={`px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer transition-colors ${
-                localityScope === 'district' ? 'bg-[#B54724] text-white' : 'text-[#525E6B]'
-              }`}
-            >
-              {lang === 'hi' ? 'पूरा जिला' : 'Full District'}
-            </button>
-          </div>
+      {/* Active Area vs Full State Scope Banner */}
+      <div className="rounded-xl bg-[#F9EAE4]/80 border border-[#EBC7B8] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs sm:text-sm">
+        <div className="flex items-center gap-2 text-[#8C3317] font-medium">
+          <MapPin className="w-4 h-4 shrink-0" />
+          <span>
+            {scopeMode === 'area'
+              ? lang === 'hi'
+                ? `निर्वाचन क्षेत्र फ़िल्टर: ${t(selectedLocality.lokSabhaName, lang)} से जुड़े संसद रिकॉर्ड`
+                : `Constituency filter: records relevant to ${t(selectedLocality.lokSabhaName, lang)}`
+              : lang === 'hi'
+              ? `पूरे ${t(activeStatePack.stateName, lang)} के सभी सांसदों के रिकॉर्ड दिखाए जा रहे हैं`
+              : `Showing 18th Lok Sabha records across all MPs in ${t(activeStatePack.stateName, lang)}`}
+          </span>
         </div>
-      )}
+        <div className="inline-flex items-center bg-white p-0.5 rounded-lg border border-[#EBC7B8] self-start sm:self-auto">
+          <button
+            onClick={() => {
+              setMpFilter('all');
+              setScopeMode('area');
+            }}
+            className={`px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer transition-colors ${
+              scopeMode === 'area' ? 'bg-[#B54724] text-white' : 'text-[#525E6B]'
+            }`}
+          >
+            {lang === 'hi' ? 'मेरा क्षेत्र' : 'My Constituency'}
+          </button>
+          <button
+            onClick={() => setScopeMode('state')}
+            className={`px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer transition-colors ${
+              scopeMode === 'state' ? 'bg-[#B54724] text-white' : 'text-[#525E6B]'
+            }`}
+          >
+            {lang === 'hi'
+              ? `पूरा ${t(activeStatePack.stateName, lang)}`
+              : `All ${t(activeStatePack.stateName, lang)}`}
+          </button>
+        </div>
+      </div>
 
       {/* INTERACTIVE PARLIAMENTARY PULSE PANEL */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        {/* Interactive Topic Breakdown Bars */}
         <div className="lg:col-span-7 bg-white rounded-2xl border border-[#D8CFC2] p-4 sm:p-5 shadow-xs">
           <div className="flex items-center justify-between gap-2 mb-3">
             <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#214A70]">
@@ -281,7 +289,7 @@ export const ParliamentWatch: React.FC = () => {
               <span>
                 {lang === 'hi'
                   ? 'संसद में किस विषय पर कितनी चर्चा हुई (फ़िल्टर करने के लिए क्लिक करें)'
-                  : 'What Parliament Discussed Most (Click any bar to filter)'}
+                  : 'Topics Raised in Parliament (Click any bar to filter)'}
               </span>
             </div>
             {topicFilter !== 'all' && (
@@ -304,7 +312,7 @@ export const ParliamentWatch: React.FC = () => {
                     active ? 'bg-[#F3EDE3]' : 'hover:bg-[#FAF7F2]'
                   }`}
                 >
-                  <span className="w-28 sm:w-36 text-xs font-semibold text-[#18212D] truncate">
+                  <span className="w-32 sm:w-40 text-xs font-semibold text-[#18212D] truncate">
                     {t(tb.label, lang)}
                   </span>
                   <div className="flex-1 h-2.5 rounded-full bg-[#EFE9DF] overflow-hidden">
@@ -323,7 +331,6 @@ export const ParliamentWatch: React.FC = () => {
           </div>
         </div>
 
-        {/* Context Note + Quick Stats */}
         <div className="lg:col-span-5 flex flex-col justify-between gap-3">
           <div className="grid grid-cols-2 gap-3">
             <div className="bg-white rounded-2xl border border-[#D8CFC2] p-4 shadow-xs">
@@ -332,7 +339,7 @@ export const ParliamentWatch: React.FC = () => {
               </p>
               <p className="font-editorial text-3xl font-bold text-[#18212D] mt-1">{filtered.length}</p>
               <p className="text-[11px] text-[#525E6B] mt-0.5">
-                {lang === 'hi' ? '18वीं लोकसभा व राज्यसभा' : '18th LS & Rajya Sabha'}
+                {lang === 'hi' ? '18वीं लोकसभा रिकॉर्ड' : '18th Lok Sabha Q&As'}
               </p>
             </div>
             <div className="bg-white rounded-2xl border border-[#D8CFC2] p-4 shadow-xs">
@@ -358,58 +365,33 @@ export const ParliamentWatch: React.FC = () => {
       {/* Filter & Sort Bar */}
       <div className="bg-white rounded-2xl border border-[#D8CFC2] p-4 space-y-3.5 shadow-xs">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
-          {/* Search */}
-          <div className="md:col-span-4 relative">
-            <Search className="w-4 h-4 text-[#525E6B] absolute left-3 top-1/2 -translate-y-1/2" />
+          <div className="md:col-span-5 relative">
+            <Search className="w-4 h-4 text-[#525E6B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               placeholder={
                 lang === 'hi'
-                  ? 'एम्स, गडकरी, मेट्रो, परकोटा, कोसली खोजें...'
-                  : 'Search AIIMS, Gadkari, Metro, Parkota...'
+                  ? 'रेलवे, हाईवे, अस्पताल, किसान, सोलर खोजें...'
+                  : 'Search Railway, Highway, Hospital, Farmers, Solar...'
               }
               className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#FAF7F2] border border-[#D8CFC2] text-sm focus:outline-none focus:border-[#214A70]"
             />
           </div>
 
-          {/* District Filter */}
-          <div className="md:col-span-3 flex items-center gap-1 bg-[#FAF7F2] p-1 rounded-xl border border-[#D8CFC2]">
-            {(['all', 'rewari', 'jaipur'] as const).map((d) => (
-              <button
-                key={d}
-                onClick={() => setDistrictFilter(d)}
-                className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                  districtFilter === d
-                    ? 'bg-[#18212D] text-white'
-                    : 'text-[#525E6B] hover:text-[#18212D]'
-                }`}
-              >
-                {d === 'all'
-                  ? lang === 'hi'
-                    ? 'दोनों'
-                    : 'Both'
-                  : d === 'rewari'
-                  ? lang === 'hi'
-                    ? 'रेवाड़ी'
-                    : 'Rewari'
-                  : lang === 'hi'
-                  ? 'जयपुर'
-                  : 'Jaipur'}
-              </button>
-            ))}
-          </div>
-
-          {/* MP Filter */}
-          <div className="md:col-span-2">
+          <div className="md:col-span-4">
             <select
               value={mpFilter}
               onChange={(e) => setMpFilter(e.target.value)}
               aria-label="Filter by MP"
               className="w-full py-2 px-2.5 rounded-xl bg-[#FAF7F2] border border-[#D8CFC2] text-xs font-semibold text-[#18212D] focus:outline-none focus:border-[#214A70]"
             >
-              <option value="all">{t(UI.parliament.allMps, lang)}</option>
+              <option value="all">
+                {lang === 'hi'
+                  ? `सभी सांसद (${t(activeStatePack.stateName, lang)})`
+                  : `All MPs in ${t(activeStatePack.stateName, lang)}`}
+              </option>
               {mpOptions.map((mp) => (
                 <option key={mp.id} value={mp.id}>
                   {t(mp.name, lang)}
@@ -418,7 +400,6 @@ export const ParliamentWatch: React.FC = () => {
             </select>
           </div>
 
-          {/* Sort Switch: Newest vs Oldest */}
           <div className="md:col-span-3 flex items-center gap-1 bg-[#FAF7F2] p-1 rounded-xl border border-[#D8CFC2]">
             <button
               onClick={() => setSortBy('date_desc')}
@@ -442,13 +423,12 @@ export const ParliamentWatch: React.FC = () => {
         </div>
       </div>
 
-      {/* CARDS VIEW — Legislative Q&A Dialogue Style */}
+      {/* CARDS VIEW */}
       {viewMode === 'cards' ? (
         <div className="space-y-4">
           {filtered.map((item) => {
             const typeMeta = TYPE_LABELS[item.type];
-            const isMatchingUserMp =
-              selectedLocality && item.memberId && item.memberId === selectedLocality.mpId;
+            const isMatchingUserMp = Boolean(item.memberId && userMpIds.includes(item.memberId));
             const isExpanded = Boolean(expandedFacts[item.id]);
 
             return (
@@ -458,7 +438,6 @@ export const ParliamentWatch: React.FC = () => {
                   isMatchingUserMp ? 'ring-2 ring-[#1D4ED8]/25' : ''
                 }`}
               >
-                {/* Top Meta Row */}
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <span
@@ -478,30 +457,20 @@ export const ParliamentWatch: React.FC = () => {
                     )}
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => handleShareItem(item)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#FAF7F2] hover:bg-[#F3EDE3] border border-[#D8CFC2] text-xs font-semibold text-[#18212D] cursor-pointer"
-                    >
-                      <Share2 className="w-3.5 h-3.5" />
-                      <span className="hidden sm:inline">{lang === 'hi' ? 'भेजें' : 'Share'}</span>
-                    </button>
-                  </div>
+                  <button
+                    onClick={() => handleShareItem(item)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#FAF7F2] hover:bg-[#F3EDE3] border border-[#D8CFC2] text-xs font-semibold text-[#18212D] cursor-pointer"
+                  >
+                    <Share2 className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">{lang === 'hi' ? 'भेजें' : 'Share'}</span>
+                  </button>
                 </div>
 
-                {/* Title */}
                 <h2 className="font-editorial text-xl sm:text-2xl font-bold text-[#18212D] leading-snug">
                   {t(item.title, lang)}
                 </h2>
 
-                {/* Relevance explanation */}
-                <p className="mt-2 text-xs text-[#047857] font-medium">
-                  {lang === 'hi' ? 'क्यों प्रासंगिक है:' : 'Why relevant here:'} {t(item.relevanceReason, lang)}
-                </p>
-
-                {/* WHO ASKED vs WHO RESPONDED — Clean Legislative Exchange Strip */}
                 <div className="mt-4 grid grid-cols-1 lg:grid-cols-2 gap-3.5">
-                  {/* Asked By Side */}
                   <div className="rounded-xl bg-[#FAF7F2] border border-[#E2D9CC] p-4 flex flex-col justify-between">
                     <div>
                       <div className="flex items-center gap-2.5 pb-2.5 mb-2.5 border-b border-[#EAE2D6]">
@@ -524,7 +493,6 @@ export const ParliamentWatch: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Answered By Side */}
                   <div className="rounded-xl bg-[#F4F8FC] border border-[#C5D8EC] p-4 flex flex-col justify-between">
                     <div>
                       <div className="flex items-center gap-2.5 pb-2.5 mb-2.5 border-b border-[#D7E5F2]">
@@ -550,7 +518,6 @@ export const ParliamentWatch: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Why it matters locally */}
                 <div className="mt-3.5 rounded-xl bg-[#E5F3ED]/60 border border-[#C3E2D5] p-3.5">
                   <p className="text-[11px] font-bold uppercase tracking-wider text-[#1E6B52] mb-1 flex items-center gap-1.5">
                     <MessageSquare className="w-3.5 h-3.5" />
@@ -561,13 +528,11 @@ export const ParliamentWatch: React.FC = () => {
                   </p>
                 </div>
 
-                {/* Direct Connected Projects & Schemes */}
                 <RelatedLinksBar
                   projectIds={item.relatedProjectIds}
                   schemeIds={item.relatedSchemeIds}
                 />
 
-                {/* Expandable Key Facts Drawer (Interactive!) */}
                 {item.keyFacts && item.keyFacts.length > 0 && (
                   <div className="mt-3">
                     <button
@@ -600,22 +565,11 @@ export const ParliamentWatch: React.FC = () => {
                   </div>
                 )}
 
-                {/* Summary disclaimer + Geo Tags */}
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#525E6B]">
                   <span className="inline-flex items-center gap-1 italic">
                     <FileText className="w-3.5 h-3.5 shrink-0" />
                     {t(UI.parliament.summaryNote, lang)}
                   </span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {item.geoTags.districts.map((d) => (
-                      <span
-                        key={d}
-                        className="px-2 py-0.5 rounded bg-[#F3EDE3] text-[#18212D] font-semibold uppercase"
-                      >
-                        {d === 'rewari' ? (lang === 'hi' ? 'रेवाड़ी' : 'Rewari') : lang === 'hi' ? 'जयपुर' : 'Jaipur'}
-                      </span>
-                    ))}
-                  </div>
                 </div>
 
                 <SourceBadge
@@ -628,7 +582,6 @@ export const ParliamentWatch: React.FC = () => {
           })}
         </div>
       ) : (
-        /* POWER-USER DETAILS TABLE VIEW */
         <div className="bg-white rounded-2xl border border-[#D8CFC2] overflow-hidden shadow-xs">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs sm:text-sm">

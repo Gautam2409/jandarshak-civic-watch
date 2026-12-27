@@ -10,7 +10,6 @@ import {
   Share2,
 } from 'lucide-react';
 import { useCivic } from '../context/CivicContext';
-import { BUSINESS_TENDERS } from '../data/tenders';
 import { formatCrore } from '../i18n/formatters';
 import { t } from '../i18n/translations';
 import { TenderBusinessTier, TenderSector } from '../types/civic';
@@ -26,7 +25,7 @@ const TIER_META: Record<
   },
   mid_contractor: {
     label: { en: 'Mid-Size Contractor / Integrator', hi: 'मध्यम ठेकेदार / एजेंसी' },
-    sub: { en: 'Electrical, civil, IT & PHED firms', hi: 'सिविल, इलेक्ट्रिकल, आईटी व पाइपलाइन फर्म' },
+    sub: { en: 'Electrical, civil, IT & water firms', hi: 'सिविल, इलेक्ट्रिकल, आईटी व पाइपलाइन फर्म' },
     cls: 'bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]',
   },
   large_epc: {
@@ -54,10 +53,10 @@ const STAGE_META = {
 const SECTORS: { id: 'all' | TenderSector; label: { en: string; hi: string } }[] = [
   { id: 'all', label: { en: 'All Business Sectors', hi: 'सभी व्यापार क्षेत्र' } },
   { id: 'solar_energy', label: { en: 'Solar & Electrical', hi: 'सोलर व इलेक्ट्रिकल' } },
-  { id: 'it_smart_tech', label: { en: 'IT, CCTV & EV Tech', hi: 'आईटी, CCTV व ईवी' } },
+  { id: 'it_smart_tech', label: { en: 'IT, CCTV & Smart Tech', hi: 'आईटी, CCTV व स्मार्ट टेक' } },
   { id: 'medical_supply', label: { en: 'Hospital & Medical Supply', hi: 'अस्पताल व मेडिकल सप्लाई' } },
   { id: 'water_sanitation', label: { en: 'Water, Pipes & STP', hi: 'पानी, पाइपलाइन व STP' } },
-  { id: 'industrial_parks', label: { en: 'IMT Bawal & RIICO Parks', hi: 'बावल व RIICO औद्योगिक' } },
+  { id: 'industrial_parks', label: { en: 'Industrial Parks & Estates', hi: 'औद्योगिक क्षेत्र' } },
   { id: 'rail_metro_civil', label: { en: 'Metro, Railway & Civil', hi: 'मेट्रो, रेलवे व सिविल' } },
 ];
 
@@ -70,16 +69,17 @@ function formatTenderValue(cr: number, lang: 'en' | 'hi'): string {
 }
 
 export const TendersTracker: React.FC = () => {
-  const { lang, districtFilter, setDistrictFilter, jumpToProject, openShare } = useCivic();
+  const { lang, selectedLocality, activeStatePack, jumpToProject, openShare } = useCivic();
   const [tierFilter, setTierFilter] = useState<'all' | TenderBusinessTier>('all');
   const [sectorFilter, setSectorFilter] = useState<'all' | TenderSector>('all');
   const [stageFilter, setStageFilter] = useState<'all' | 'open_now' | 'pre_bid' | 'upcoming_pipeline'>('all');
   const [searchText, setSearchText] = useState('');
 
+  const stateTenders = activeStatePack?.tenders ?? [];
+
   const filtered = useMemo(() => {
     const q = searchText.trim().toLowerCase();
-    return BUSINESS_TENDERS.filter((item) => {
-      if (districtFilter !== 'all' && item.districtId !== districtFilter) return false;
+    return stateTenders.filter((item) => {
       if (tierFilter !== 'all' && item.businessTier !== tierFilter) return false;
       if (sectorFilter !== 'all' && item.sector !== sectorFilter) return false;
       if (stageFilter !== 'all' && item.stage !== stageFilter) return false;
@@ -99,7 +99,11 @@ export const TendersTracker: React.FC = () => {
       }
       return true;
     });
-  }, [districtFilter, tierFilter, sectorFilter, stageFilter, searchText]);
+  }, [stateTenders, tierFilter, sectorFilter, stageFilter, searchText]);
+
+  if (!selectedLocality || !activeStatePack) return null;
+
+  const ep = activeStatePack.eprocure;
 
   return (
     <div className="space-y-6">
@@ -110,17 +114,19 @@ export const TendersTracker: React.FC = () => {
             <Briefcase className="w-4 h-4" />
             <span>
               {lang === 'hi'
-                ? 'स्थानीय व्यापार एवं सरकारी टेंडर ट्रैकर'
-                : 'Local Business Opportunities & Govt Tender Signals'}
+                ? `स्थानीय व्यापार एवं ई-निविदा गाइड · ${t(activeStatePack.stateName, lang)}`
+                : `Business Opportunities & Govt Procurement · ${t(activeStatePack.stateName, lang)}`}
             </span>
           </div>
           <h1 className="font-editorial text-3xl sm:text-4xl font-bold text-[#0F172A] mt-1">
-            {lang === 'hi' ? 'टेंडर और व्यापार अवसर (रेवाड़ी व जयपुर)' : 'Tenders & Business Opportunities'}
+            {lang === 'hi'
+              ? `टेंडर और व्यापार अवसर (${t(activeStatePack.stateName, lang)})`
+              : `Tenders & Business Opportunities (${t(activeStatePack.stateName, lang)})`}
           </h1>
           <p className="text-sm sm:text-base text-[#475569] mt-1.5 max-w-3xl">
             {lang === 'hi'
-              ? 'केवल सड़क ठेकेदार ही नहीं — सोलर, आईटी, मेडिकल सप्लाई, पार्किंग, खान-पान, पाइपलाइन और रखरखाव से जुड़े स्थानीय उद्यमियों के लिए चालू व आगामी सरकारी काम। समय रहते कागज़ात तैयार करें और सीधे आधिकारिक पोर्टल पर बोली लगाएं।'
-              : 'Built for local MSMEs, suppliers, service vendors, and contractors across Solar, IT, Medical Equipment, Water, Railways, and Industrial Parks — bid on open tenders today or prepare early for upcoming packages.'}
+              ? 'केवल बड़े सड़क ठेकेदार ही नहीं — सोलर, आईटी, मेडिकल सप्लाई, पेयजल पाइपलाइन और रेलवे/सिविल से जुड़े स्थानीय MSME उद्यमियों के लिए तैयारी गाइड व आधिकारिक ई-निविदा पोर्टल।'
+              : 'Built for local MSMEs, suppliers, service vendors, and contractors across Solar, IT, Medical Equipment, Water, and Civil Works — prepare registrations early and access official e-Procurement portals directly.'}
           </p>
         </div>
 
@@ -136,27 +142,27 @@ export const TendersTracker: React.FC = () => {
             <ExternalLink className="w-3 h-3" />
           </a>
           <a
-            href="https://etenders.hry.nic.in/"
+            href="https://eprocure.gov.in/"
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border border-[#CBD5E1] hover:border-[#0F172A] text-xs font-bold text-[#0F172A]"
           >
-            <span>Haryana e-Tenders</span>
+            <span>Central CPPP</span>
             <ExternalLink className="w-3 h-3" />
           </a>
           <a
-            href="https://eproc.rajasthan.gov.in/"
+            href={ep.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border border-[#CBD5E1] hover:border-[#0F172A] text-xs font-bold text-[#0F172A]"
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#0F172A] text-white text-xs font-bold"
           >
-            <span>Rajasthan e-Proc</span>
+            <span>{ep.name}</span>
             <ExternalLink className="w-3 h-3" />
           </a>
         </div>
       </div>
 
-      {/* Mandatory Indicative Pipeline Notice (Protects Contractors from Relying on Unverified NITs) */}
+      {/* Mandatory Indicative Pipeline Notice */}
       <div className="rounded-xl bg-[#FFFBEB] border border-[#FCD34D] p-4 text-xs sm:text-sm text-[#78350F] leading-relaxed">
         <strong>
           {lang === 'hi'
@@ -164,18 +170,16 @@ export const TendersTracker: React.FC = () => {
             : 'Important — Indicative Opportunity Pipeline (Not an Official NIT):'}
         </strong>{' '}
         {lang === 'hi'
-          ? 'यहां दिए गए अनुमानित मूल्य और चरण आगामी सरकारी कार्यों की तैयारी व पंजीकरण के लिए हैं। बोली लगाने से पहले सटीक Tender ID, EMD राशि और अंतिम तिथि की जांच GeM, Haryana e-Tenders या Rajasthan e-Proc पोर्टल पर अवश्य करें।'
-          : 'Estimated values and stages below are derived from sanctioned local projects to help MSMEs and contractors prepare registrations early. Always verify live Tender IDs, EMD amounts, and exact bid closing dates on GeM, Haryana e-Tenders, or Rajasthan e-Proc before bidding.'}
+          ? `यहां दिए गए अनुमानित मूल्य और श्रेणियां आगामी सरकारी कार्यों की तैयारी व पंजीकरण के लिए हैं। बोली लगाने से पहले सटीक Tender ID, EMD राशि और अंतिम तिथि की जांच GeM, CPPP या ${ep.name} पोर्टल पर अवश्य करें।`
+          : `Estimated values and categories below are derived from active public works to help MSMEs and contractors prepare registrations early. Always verify live Tender IDs, EMD amounts, and exact bid closing dates on GeM, CPPP, or ${ep.name} before bidding.`}
       </div>
 
-      {/* 3 Big Visual Business-Size Filter Cards (Simple for non-tech business owners!) */}
+      {/* 3 Big Visual Business-Size Filter Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
         {(['msme_gem', 'mid_contractor', 'large_epc'] as const).map((tier) => {
           const meta = TIER_META[tier];
           const active = tierFilter === tier;
-          const count = BUSINESS_TENDERS.filter(
-            (x) => (districtFilter === 'all' || x.districtId === districtFilter) && x.businessTier === tier
-          ).length;
+          const count = stateTenders.filter((x) => x.businessTier === tier).length;
 
           return (
             <button
@@ -205,65 +209,50 @@ export const TendersTracker: React.FC = () => {
         })}
       </div>
 
-      {/* Search, District & Stage Filter Bar */}
+      {/* Search & Stage Filter Bar */}
       <div className="civic-card rounded-2xl p-4 space-y-3">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
-          <div className="md:col-span-5 relative">
-            <Search className="w-4 h-4 text-[#475569] absolute left-3 top-1/2 -translate-y-1/2" />
+          <div className="md:col-span-8 relative">
+            <Search className="w-4 h-4 text-[#475569] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               placeholder={
                 lang === 'hi'
-                  ? 'सोलर, एम्स, मेट्रो, फाइबर, पार्किंग, पाइप खोजें...'
-                  : 'Search Solar, AIIMS, Metro, CCTV, Parking, Pipes...'
+                  ? 'सोलर, अस्पताल, मेट्रो, पाइपलाइन, सिविल खोजें...'
+                  : 'Search Solar, Hospital, Metro, Pipeline, Civil...'
               }
               className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#F8FAFC] border border-[#CBD5E1] text-sm focus:outline-none focus:border-[#0F172A]"
             />
           </div>
 
-          <div className="md:col-span-4 flex items-center gap-1 bg-[#F8FAFC] p-1 rounded-xl border border-[#CBD5E1]">
-            {(['all', 'rewari', 'jaipur'] as const).map((d) => (
-              <button
-                key={d}
-                onClick={() => setDistrictFilter(d)}
-                className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                  districtFilter === d ? 'bg-[#0F172A] text-white' : 'text-[#475569]'
-                }`}
-              >
-                {d === 'all'
-                  ? lang === 'hi'
-                    ? 'दोनों जिले'
-                    : 'Both Districts'
-                  : d === 'rewari'
-                  ? lang === 'hi'
-                    ? 'रेवाड़ी'
-                    : 'Rewari'
-                  : lang === 'hi'
-                  ? 'जयपुर'
-                  : 'Jaipur'}
-              </button>
-            ))}
-          </div>
-
-          <div className="md:col-span-3">
+          <div className="md:col-span-4">
             <select
               value={stageFilter}
               onChange={(e) =>
-                setStageFilter(e.target.value as 'all' | 'open_now' | 'pre_bid' | 'upcoming_pipeline')
+                setStageFilter(
+                  e.target.value as 'all' | 'open_now' | 'pre_bid' | 'upcoming_pipeline'
+                )
               }
               className="w-full py-2 px-3 rounded-xl bg-[#F8FAFC] border border-[#CBD5E1] text-xs font-bold text-[#0F172A]"
             >
-              <option value="all">{lang === 'hi' ? 'सभी चरण (संभावित चालू + आगामी)' : 'All Pipeline Stages'}</option>
-              <option value="open_now">{lang === 'hi' ? 'संभावित चालू चरण (NIT जांचें)' : 'Indicative Active Window'}</option>
-              <option value="pre_bid">{lang === 'hi' ? 'प्री-बिड चरण' : 'Pre-Bid / Planning Stage'}</option>
-              <option value="upcoming_pipeline">{lang === 'hi' ? 'आगामी संभावित अवसर' : 'Upcoming Pipeline'}</option>
+              <option value="all">
+                {lang === 'hi' ? 'सभी चरण (संभावित चालू + आगामी)' : 'All Pipeline Stages'}
+              </option>
+              <option value="open_now">
+                {lang === 'hi' ? 'संभावित चालू चरण (NIT जांचें)' : 'Indicative Active Window'}
+              </option>
+              <option value="pre_bid">
+                {lang === 'hi' ? 'प्री-बिड चरण' : 'Pre-Bid / Planning Stage'}
+              </option>
+              <option value="upcoming_pipeline">
+                {lang === 'hi' ? 'आगामी संभावित अवसर' : 'Upcoming Pipeline'}
+              </option>
             </select>
           </div>
         </div>
 
-        {/* Sector Chips */}
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
           {SECTORS.map((sec) => (
             <button
@@ -298,7 +287,9 @@ export const TendersTracker: React.FC = () => {
                     <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${stage.cls}`}>
                       {t(stage.label, lang)}
                     </span>
-                    <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${tier.cls}`}>
+                    <span
+                      className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${tier.cls}`}
+                    >
                       {t(tier.label, lang)}
                     </span>
                   </div>
@@ -311,7 +302,7 @@ export const TendersTracker: React.FC = () => {
                           item.plainOpportunity,
                           lang
                         )}\n\n${lang === 'hi' ? 'पोर्टल' : 'Portal'}: ${item.portalUrl}`,
-                        pathQuery: `lang=${lang}&tab=tenders`,
+                        pathQuery: `lang=${lang}&tab=tenders&area=${selectedLocality.id}`,
                       })
                     }
                     className="p-1.5 rounded-lg bg-[#F8FAFC] hover:bg-[#E2E8F0] border border-[#CBD5E1] text-[#0F172A] cursor-pointer"
@@ -325,22 +316,14 @@ export const TendersTracker: React.FC = () => {
                   {t(item.title, lang)}
                 </h2>
                 <p className="text-xs font-semibold text-[#475569] mt-1">
-                  {item.authority} ·{' '}
-                  {item.districtId === 'rewari'
-                    ? lang === 'hi'
-                      ? 'रेवाड़ी (हरियाणा)'
-                      : 'Rewari (Haryana)'
-                    : lang === 'hi'
-                    ? 'जयपुर (राजस्थान)'
-                    : 'Jaipur (Rajasthan)'}
+                  {item.authority} · {t(activeStatePack.stateName, lang)}
                 </p>
 
-                {/* Value & Window Box */}
                 <div className="mt-3.5 grid grid-cols-2 gap-3 bg-[#F8FAFC] rounded-xl p-3 border border-[#E2E8F0]">
                   <div>
                     <span className="text-[11px] font-semibold text-[#475569] flex items-center gap-1">
                       <IndianRupee className="w-3 h-3" />
-                      {lang === 'hi' ? 'अनुमानित पैकेज मूल्य' : 'Est. Package Value'}
+                      {lang === 'hi' ? 'अनुमानित पैकेज मूल्य' : 'Est. Package Scale'}
                     </span>
                     <p className="text-base font-extrabold text-[#0F172A] mt-0.5">
                       {formatTenderValue(item.estimatedValueCr, lang)}
@@ -356,12 +339,10 @@ export const TendersTracker: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Plain Opportunity */}
                 <p className="text-sm text-[#1E293B] mt-3.5 leading-relaxed">
                   {t(item.plainOpportunity, lang)}
                 </p>
 
-                {/* Who Can Bid */}
                 <div className="mt-3 rounded-xl bg-[#EFF6FF]/70 border border-[#BFDBFE] p-3 text-xs text-[#1E3A8A]">
                   <strong className="uppercase tracking-wider text-[10px] block mb-0.5">
                     {lang === 'hi' ? 'कौन बोली लगा सकता है:' : 'Who can bid / participate:'}
@@ -369,7 +350,6 @@ export const TendersTracker: React.FC = () => {
                   {t(item.whoCanBid, lang)}
                 </div>
 
-                {/* Preparation Checklist */}
                 <div className="mt-3">
                   <p className="text-[11px] font-bold uppercase tracking-wider text-[#475569] flex items-center gap-1">
                     <CheckSquare className="w-3.5 h-3.5 text-[#047857]" />
@@ -390,7 +370,6 @@ export const TendersTracker: React.FC = () => {
                 </div>
               </div>
 
-              {/* Footer Actions */}
               <div className="mt-4 pt-3.5 border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2">
                 <a
                   href={item.portalUrl}
@@ -399,9 +378,7 @@ export const TendersTracker: React.FC = () => {
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-bold transition-colors"
                 >
                   <span>
-                    {lang === 'hi'
-                      ? `${item.portalName} पर देखें`
-                      : `Open ${item.portalName}`}
+                    {lang === 'hi' ? `${item.portalName} पर देखें` : `Open ${item.portalName}`}
                   </span>
                   <ExternalLink className="w-3.5 h-3.5" />
                 </a>
