@@ -91,24 +91,34 @@ export const AssemblyWatch: React.FC = () => {
 
   const allItems = activeStatePack?.assemblyItems ?? [];
 
-  // Elected MLAs in the selected Constituency / District
+  // Elected MLA(s) strictly for the selected locality, district, or Lok Sabha constituency
   const areaMlas = useMemo(() => {
     if (!selectedLocality || !activeStatePack) return [];
+    if (selectedLocality.selectionKind === 'locality') {
+      const primary = activeStatePack.representatives[selectedLocality.mlaId];
+      return primary ? [primary] : [];
+    }
     const ids = selectedLocality.allMlaIds?.length
       ? selectedLocality.allMlaIds
       : [selectedLocality.mlaId];
     return ids.map((id) => activeStatePack.representatives[id]).filter(Boolean) as Representative[];
   }, [selectedLocality, activeStatePack]);
 
+  const geoPool = useMemo(() => {
+    if (!selectedLocality || scopeMode === 'state') return allItems;
+    const areaMatches = allItems.filter((item) => matchesLocalityAssembly(item, selectedLocality));
+    return areaMatches.length > 0 ? areaMatches : allItems;
+  }, [allItems, selectedLocality, scopeMode]);
+
   const mlaOptions = useMemo(() => {
     const map = new Map<string, { en: string; hi: string }>();
-    // Include both MLAs in the user's selected area and MLAs attached to Assembly Q&A records
+    // Include MLAs in the user's selected area plus any MLA in the currently visible records pool
     areaMlas.forEach((m) => {
       if (m.party !== 'UT Admin') {
         map.set(m.id, m.name);
       }
     });
-    allItems.forEach((item) => {
+    geoPool.forEach((item) => {
       if (item.mlaId && !map.has(item.mlaId)) {
         map.set(item.mlaId, {
           en: item.askedBy.en.split('&')[0].trim(),
@@ -117,13 +127,7 @@ export const AssemblyWatch: React.FC = () => {
       }
     });
     return Array.from(map.entries()).map(([id, name]) => ({ id, name }));
-  }, [areaMlas, allItems]);
-
-  const geoPool = useMemo(() => {
-    if (!selectedLocality || scopeMode === 'state') return allItems;
-    const areaMatches = allItems.filter((item) => matchesLocalityAssembly(item, selectedLocality));
-    return areaMatches.length > 0 ? areaMatches : allItems;
-  }, [allItems, selectedLocality, scopeMode]);
+  }, [areaMlas, geoPool]);
 
   const topicBreakdown = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -273,9 +277,13 @@ export const AssemblyWatch: React.FC = () => {
               <UserCheck className="w-4 h-4" />
               <span>
                 {activeStatePack.hasAssembly
-                  ? lang === 'hi'
-                    ? `${t(selectedLocality.name, lang)} के निर्वाचित विधायक (${areaMlas.length})`
-                    : `Elected MLAs in ${t(selectedLocality.name, lang)} (${areaMlas.length})`
+                  ? selectedLocality.selectionKind === 'locality'
+                    ? lang === 'hi'
+                      ? `${t(selectedLocality.name, lang)} के वर्तमान निर्वाचित विधायक`
+                      : `Sitting MLA for ${t(selectedLocality.name, lang)}`
+                    : lang === 'hi'
+                    ? `${t(selectedLocality.name, lang)} के वर्तमान निर्वाचित विधायक (${areaMlas.length})`
+                    : `Sitting MLAs in ${t(selectedLocality.name, lang)} (${areaMlas.length})`
                   : lang === 'hi'
                   ? 'केंद्र शासित प्रदेश प्रशासनिक संरचना'
                   : 'Union Territory Governance Structure'}

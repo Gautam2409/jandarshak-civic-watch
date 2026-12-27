@@ -2387,10 +2387,8 @@ def main() -> None:
                 if loc["stateId"] == sid:
                     loc_copy = dict(loc)
                     loc_copy["selectionKind"] = "locality"
-                    # Attach all sibling MLAs in that Lok Sabha / District for rich exploration
-                    pc_match = pc_obj_by_id.get(loc["lokSabhaId"])
-                    if pc_match:
-                        loc_copy["allMlaIds"] = [s["mlaId"] for s in pc_match["assemblySegments"]]
+                    # A specific town/locality belongs to its single Assembly constituency & MLA
+                    loc_copy["allMlaIds"] = [loc_copy["mlaId"]]
                     st_localities.append(loc_copy)
                     seen_loc_ids.add(loc_copy["id"])
                     index_entries.append(
