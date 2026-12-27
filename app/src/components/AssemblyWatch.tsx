@@ -104,11 +104,17 @@ export const AssemblyWatch: React.FC = () => {
     return ids.map((id) => activeStatePack.representatives[id]).filter(Boolean) as Representative[];
   }, [selectedLocality, activeStatePack]);
 
+  const areaMatches = useMemo(() => {
+    if (!selectedLocality) return [];
+    return allItems.filter((item) => matchesLocalityAssembly(item, selectedLocality));
+  }, [allItems, selectedLocality]);
+
+  const hasAreaQuestions = Boolean(activeStatePack?.hasAssembly && areaMatches.length > 0);
+
   const geoPool = useMemo(() => {
     if (!selectedLocality || scopeMode === 'state') return allItems;
-    const areaMatches = allItems.filter((item) => matchesLocalityAssembly(item, selectedLocality));
     return areaMatches.length > 0 ? areaMatches : allItems;
-  }, [allItems, selectedLocality, scopeMode]);
+  }, [allItems, selectedLocality, scopeMode, areaMatches]);
 
   const mlaOptions = useMemo(() => {
     const map = new Map<string, { en: string; hi: string }>();
@@ -235,6 +241,18 @@ export const AssemblyWatch: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 self-start">
+          {hasAreaQuestions && (
+            <a
+              href={asmInfo.nevaUrl ?? asmInfo.portalUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#FFF7ED] hover:bg-[#FFEDD5] border border-[#FDBA74] text-xs font-bold text-[#9A3412]"
+            >
+              <span>{lang === 'hi' ? 'आधिकारिक विधानसभा पोर्टल' : 'Assembly Portal'}</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
+          )}
+
           <button
             onClick={() => setActiveTab('parliament')}
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#E8F0F8] hover:bg-[#D8E7F5] border border-[#C5D8EC] text-xs font-bold text-[#214A70] cursor-pointer"
@@ -269,7 +287,8 @@ export const AssemblyWatch: React.FC = () => {
         </div>
       </div>
 
-      {/* ELECTED MLAs ROSTER + OFFICIAL STATE ASSEMBLY / NeVA LAUNCHER (Always shown for every seat in India!) */}
+      {/* ELECTED MLAs ROSTER + OFFICIAL STATE ASSEMBLY / NeVA LAUNCHER (Shown when area-specific Q&As are unavailable or UT has no Assembly) */}
+      {!hasAreaQuestions && (
       <div className="rounded-2xl bg-white border-2 border-[#0F172A]/15 p-5 shadow-xs space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-[#E2E8F0]">
           <div>
@@ -360,6 +379,7 @@ export const AssemblyWatch: React.FC = () => {
           })}
         </div>
       </div>
+      )}
 
       {activeStatePack.hasAssembly && allItems.length > 0 && (
         <>
